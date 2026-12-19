@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Impression des documents (devis / facture proforma) : le template est déjà
+   au format A4 (210 x 297 mm), on supprime donc les marges par défaut du
+   navigateur pour qu'il remplisse toute la page au lieu d'être réduit. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+}
