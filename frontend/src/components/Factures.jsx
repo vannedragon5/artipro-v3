@@ -171,7 +171,7 @@ export default function Factures({ role, user, defaultChantierId = null, initial
         <h1 className="font-bold">{vue === 'form' ? 'Nouvelle facture' : vue === 'detail' ? 'Facture' : artisan ? 'Mes factures' : 'Factures reçues'}</h1>
       </header>
 
-      <main className="p-4 max-w-xl mx-auto pb-24">
+      <main className="p-4 max-w-xl mx-auto pb-24 print:max-w-none print:p-0 print:m-0">
         {err && <p className="mb-3 text-sm text-red-600 font-medium print:hidden">{err}</p>}
 
         {vue === 'liste' && (
