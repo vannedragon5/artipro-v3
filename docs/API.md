@@ -42,6 +42,8 @@ Légende des droits : **Public** = sans token · **Connecté** = token requis ·
 | GET | `/api/users/search?q=` | Connecté | Recherche d'utilisateurs (nom, zone, métier, spécialité). |
 | GET | `/api/users/<uid>/profil` | Connecté | Profil public via session. |
 | GET | `/api/artisans/<id>/reputation` | Public | Indice de confiance, certifications, appréciations. |
+| GET | `/api/artisans/<id>/avis` | Public | Avis d'un artisan/technicien : moyenne, nombre, `ma_note` (si connecté) et liste (auteur, note, commentaire, date). |
+| POST | `/api/artisans/<id>/avis` | Connecté | Dépose ou modifie mon avis (`note` 1-5, `commentaire` ≤ 1000). Un seul avis par personne, pas d'auto-avis. |
 | GET | `/api/produits` | Public | Produits de la marketplace (filtrés selon le fournisseur d'origine). |
 
 ## Chantiers

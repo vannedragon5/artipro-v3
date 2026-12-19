@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { appel, post, msg, fmtDate, listePhotos, labelMetier, vocabTerrain, urlPartage, partagerLien } from '../util';
 import {
   ArrowLeft, ThumbUp, ThumbDown, Lock, Unlock, Check, Etoiles, Plus, Pen,
-  MapPin, Trash, Share, Globe, Briefcase, Award,
+  MapPin, Trash, Share, Globe, Briefcase, Award, Star,
 } from '../icons';
 import { Carrousel } from './Photos';
 import Avatar from './Avatar';
@@ -190,17 +190,49 @@ function CarteChantierPublic({ c, moi, onOpenChantierPublic, recharger, setErr, 
   );
 }
 
-export default function Profil({ userId, moiId, onBack, onOpenChantierPublic }) {
+export default function Profil({ userId, moiId, onBack, onOpenChantierPublic, viewer = null }) {
   const [p, setP] = useState(null);
   const [err, setErr] = useState('');
   const [toast, setToast] = useState('');
   const [vue, setVue] = useState('profil');
   const [tab, setTab] = useState('portfolio');
 
+  // Un client venu chercher un artisan ne voit que les réalisations (+ avis).
+  const estVueClient = viewer?.role === 'client';
+
+  // Avis laissés sur ce professionnel
+  const [avisData, setAvisData] = useState(null);
+  const [maNote, setMaNote] = useState(0);
+  const [monCommentaire, setMonCommentaire] = useState('');
+  const [envoiAvis, setEnvoiAvis] = useState(false);
+
   const charger = useCallback(async () => {
     try { setP(await appel(`/api/users/${userId}/profil`)); } catch (e) { setErr(msg(e)); }
   }, [userId]);
   useEffect(() => { charger(); }, [charger]);
+
+  const chargerAvis = useCallback(async () => {
+    try {
+      const d = await appel(`/api/artisans/${userId}/avis`);
+      setAvisData(d);
+      setMaNote(d.ma_note || 0);
+      setMonCommentaire(d.mon_commentaire || '');
+    } catch { /* pas un profil terrain : pas d'avis */ }
+  }, [userId]);
+  useEffect(() => { chargerAvis(); }, [chargerAvis]);
+
+  const envoyerAvis = async (e) => {
+    e.preventDefault();
+    if (!maNote || envoiAvis) return;
+    setEnvoiAvis(true);
+    setErr('');
+    try {
+      await post(`/api/artisans/${userId}/avis`, { note: maNote, commentaire: monCommentaire.trim() || null });
+      await chargerAvis();
+      notifier('Avis enregistré, merci !');
+    } catch (e2) { setErr(msg(e2)); }
+    setEnvoiAvis(false);
+  };
 
   const notifier = (t) => { setToast(t); setTimeout(() => setToast(''), 3000); };
 
@@ -347,8 +379,8 @@ export default function Profil({ userId, moiId, onBack, onOpenChantierPublic }) 
                 </div>
               </div>
 
-              {/* Onglets Profil */}
-              {estTerrain && (
+              {/* Onglets Profil (masqués pour un client : réalisations seulement) */}
+              {estTerrain && !estVueClient && (
                 <div className="flex border-t border-gray-100">
                   {[
                     ['portfolio', `Portfolio (${p.realisations.length})`],
@@ -395,6 +427,54 @@ export default function Profil({ userId, moiId, onBack, onOpenChantierPublic }) 
                       onShare={partagerPortfolio}
                     />
                   ))}
+
+                  {/* Avis : note moyenne, mon avis, liste */}
+                  <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-extrabold text-gray-900 flex items-center gap-1.5"><Award size={16} /> Avis{avisData?.nb ? ` (${avisData.nb})` : ''}</h3>
+                      {avisData?.nb > 0 && (
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-amber-600">
+                          <Etoiles n={Math.round(avisData.moyenne)} size={13} /> {avisData.moyenne}/5
+                        </span>
+                      )}
+                    </div>
+
+                    {!p.est_moi && avisData && (
+                      <form onSubmit={envoyerAvis} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <p className="text-xs font-bold text-gray-700">{avisData.ma_note ? 'Modifier mon avis' : 'Donner mon avis'}</p>
+                        <div className="flex gap-1">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button key={n} type="button" onClick={() => setMaNote(n)} aria-label={`${n} étoile${n > 1 ? 's' : ''}`}>
+                              <Star size={26} filled={n <= maNote} className={n <= maNote ? 'text-amber-500' : 'text-gray-300'} />
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-blue-600"
+                          rows={2}
+                          maxLength={1000}
+                          placeholder="Ton expérience avec ce professionnel (facultatif)"
+                          value={monCommentaire}
+                          onChange={(e) => setMonCommentaire(e.target.value)}
+                        />
+                        <button type="submit" disabled={!maNote || envoiAvis} className="w-full bg-blue-700 text-white text-sm font-bold py-2.5 rounded-lg disabled:opacity-50">
+                          {envoiAvis ? 'Envoi...' : avisData.ma_note ? 'Mettre à jour mon avis' : 'Publier mon avis'}
+                        </button>
+                      </form>
+                    )}
+
+                    {!avisData?.avis?.length && <p className="text-xs text-gray-500">Aucun avis pour le moment.</p>}
+                    {(avisData?.avis || []).map((a) => (
+                      <div key={a.id} className="border-t border-gray-100 pt-2 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-gray-900 truncate">{a.client_nom || 'Utilisateur'}</span>
+                          <span className="text-[11px] text-gray-400 shrink-0">{fmtDate(a.created_at)}</span>
+                        </div>
+                        <Etoiles n={a.note} size={12} />
+                        {a.commentaire && <p className="text-sm text-gray-700">{a.commentaire}</p>}
+                      </div>
+                    ))}
+                  </div>
                 </>
               )}
 

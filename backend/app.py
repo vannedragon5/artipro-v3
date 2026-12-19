@@ -784,6 +784,63 @@ def reputation(artisan_id):
     return ok({"indice_confiance": round(indice, 1), "certifications": certs, **st})
 
 
+# ---------- Avis laissés sur un artisan / technicien ----------
+@app.get("/api/artisans/<int:artisan_id>/avis")
+def get_avis(artisan_id):
+    t = read_token()
+    uid = t[0] if t else None
+    with tx() as cur:
+        cur.execute("SELECT id, nom FROM users WHERE id = %s AND role IN ('artisan', 'technicien')", (artisan_id,))
+        if not cur.fetchone():
+            raise Abort("Artisan introuvable", 404)
+        cur.execute(
+            """SELECT a.id, a.note, a.commentaire, a.created_at, a.client_id,
+                      u.nom AS client_nom, u.photo_url AS client_photo
+               FROM avis_clients a LEFT JOIN users u ON u.id = a.client_id
+               WHERE a.artisan_id = %s ORDER BY a.created_at DESC LIMIT 100""", (artisan_id,))
+        avis = cur.fetchall()
+    moyenne = round(sum(x["note"] or 0 for x in avis) / len(avis), 1) if avis else 0
+    ma = next((x for x in avis if uid is not None and x["client_id"] == uid), None)
+    return ok({
+        "moyenne": moyenne,
+        "nb": len(avis),
+        "ma_note": ma["note"] if ma else None,
+        "mon_commentaire": ma["commentaire"] if ma else None,
+        "avis": [{k: x[k] for k in ("id", "note", "commentaire", "created_at", "client_nom", "client_photo")} for x in avis],
+    })
+
+
+@app.post("/api/artisans/<int:artisan_id>/avis")
+@auth_required()
+def post_avis(artisan_id):
+    d = request.get_json(silent=True) or {}
+    if artisan_id == g.user_id:
+        raise Abort("On ne peut pas se donner un avis à soi-même")
+    try:
+        note = int(d.get("note"))
+    except (TypeError, ValueError):
+        raise Abort("Note invalide (1 à 5)")
+    if note < 1 or note > 5:
+        raise Abort("Note invalide (1 à 5)")
+    commentaire = str(d.get("commentaire") or "").strip()[:1000] or None
+    if not quota_ok(f"avis:{g.user_id}", 30, 86400):
+        raise Abort("Trop d'avis envoyés aujourd'hui", 429)
+    with tx() as cur:
+        cur.execute("SELECT id FROM users WHERE id = %s AND role IN ('artisan', 'technicien')", (artisan_id,))
+        if not cur.fetchone():
+            raise Abort("Artisan introuvable", 404)
+        cur.execute("SELECT id FROM avis_clients WHERE artisan_id = %s AND client_id = %s", (artisan_id, g.user_id))
+        ex = cur.fetchone()
+        if ex:
+            cur.execute("UPDATE avis_clients SET note = %s, commentaire = %s, created_at = now() WHERE id = %s RETURNING id",
+                        (note, commentaire, ex["id"]))
+        else:
+            cur.execute(
+                """INSERT INTO avis_clients (artisan_id, client_id, note, commentaire)
+                   VALUES (%s,%s,%s,%s) RETURNING id""", (artisan_id, g.user_id, note, commentaire))
+        return ok(cur.fetchone(), 201)
+
+
 @app.get("/api/produits")
 def get_produits():
     t = read_token()

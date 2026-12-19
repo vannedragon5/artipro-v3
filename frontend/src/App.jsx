@@ -6,8 +6,10 @@ import FournisseurDashboard from './components/FournisseurDashboard';
 import Factures from './components/Factures';
 import MesDemandes from './components/MesDemandes';
 import PublicView from './components/PublicView';
+import Explorer from './components/Explorer';
+import Profil from './components/Profil';
 import { appel, post } from './util';
-import { Mic, Inbox, Receipt, Logout, Users, MapPin } from './icons';
+import { Mic, Inbox, Receipt, Logout, Users, MapPin, Search } from './icons';
 
 const API = 'http://localhost:5000';
 
@@ -42,6 +44,7 @@ function Entree({ icone: Icone, titre, sous, onClick, badge }) {
 
 function ClientApp({ user, onLogout }) {
   const [vue, setVue] = useState(null);
+  const [profilId, setProfilId] = useState(null);
   const [nbAction, setNbAction] = useState(0);
 
   useEffect(() => {
@@ -51,6 +54,10 @@ function ClientApp({ user, onLogout }) {
       .catch(() => {});
   }, [vue]);
 
+  if (profilId) {
+    return <Profil userId={profilId} moiId={user.id} viewer={user} onBack={() => setProfilId(null)} />;
+  }
+  if (vue === 'explorer') return <Explorer onOpenProfil={(id) => { setVue(null); setProfilId(id); }} />;
   if (vue === 'nouvelle') return <ClientDemande onClose={() => setVue(null)} />;
   if (vue === 'demandes') return <MesDemandes moiId={user.id} onClose={() => setVue(null)} onNouvelle={() => setVue('nouvelle')} />;
   if (vue === 'factures') return <Factures role="client" user={user} onClose={() => setVue(null)} />;
@@ -65,6 +72,7 @@ function ClientApp({ user, onLogout }) {
         <h2 className="text-lg font-bold text-gray-900">Bonjour {user.nom}</h2>
         <p className="text-sm text-gray-600">Décris ton besoin : les artisans te répondent avec un devis.</p>
         <Entree icone={Mic} titre="Nouvelle demande" sous="Message vocal ou texte" onClick={() => setVue('nouvelle')} />
+        <Entree icone={Search} titre="Trouver un artisan" sous="Recherche, réalisations et avis" onClick={() => setVue('explorer')} />
         <Entree icone={Inbox} titre="Mes demandes" sous={nbAction > 0 ? 'Des devis attendent ta réponse' : 'Suivre mes demandes et mes devis'} badge={nbAction} onClick={() => setVue('demandes')} />
         <Entree icone={Receipt} titre="Mes factures" sous="Factures reçues de mes artisans" onClick={() => setVue('factures')} />
       </main>

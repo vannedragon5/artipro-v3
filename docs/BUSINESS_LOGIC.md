@@ -109,6 +109,13 @@ Data :
 - **Étoiles** : `POINTS_PAR_ETOILE = 5` appréciations nettes (j'aime − je n'aime pas) = 1 étoile, plafonnées à 5. Calculées par `etoiles()` et agrégées par `stats_appreciations()` / `batch_etoiles()`.
 - Indice de confiance (`/api/artisans/<id>/reputation`) : moyenne des avis × 10 + bonus chantiers livrés + bonus certification vérifiée.
 
+## 6 bis. Avis sur un artisan ou un technicien
+
+- `GET /api/artisans/<id>/avis` : liste publique des avis (auteur, note 1-5, commentaire, date), moyenne arrondie à 0,1 et `ma_note` pour la personne connectée.
+- `POST /api/artisans/<id>/avis` : un utilisateur connecté dépose son avis ; s'il en a déjà un, il est **mis à jour** (pas de doublon). Interdiction de s'auto-noter, note strictement entre 1 et 5, commentaire limité à 1000 caractères, quota 30 avis/jour.
+- La moyenne des avis alimente l'indice de confiance (`/api/artisans/<id>/reputation`, moyenne × 10).
+- Parcours client : depuis l'espace client, « Trouver un artisan » → recherche → profil. **Un client ne voit que les réalisations** (pas d'onglets chantiers/certifications) et peut voter sur les réalisations + donner son avis. Le parcours artisan/technicien reste inchangé (portfolio, chantiers publics, certifications).
+
 ## 7 bis. Photo de profil et logo d'entreprise (v11)
 
 - `users.photo_url` : photo de profil, affichée à la place des initiales (en-tête de l'app, profil, recherche, cartes publiques, feed).
