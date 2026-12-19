@@ -5,7 +5,9 @@ import { imgUrl } from '../util';
 export default function Avatar({ user, size = 40, carre = false, className = '' }) {
   const nom = String(user?.nom || '?').trim();
   const photo = user?.photo_url;
-  const forme = carre ? 'rounded-2xl' : 'rounded-full';
+  // Rayon intérieur = rayon du cadre parent (16px) - padding (4px) quand l'avatar
+  // est posé dans un conteneur blanc p-1, sinon les coins débordent du cadre.
+  const forme = carre ? 'rounded-xl' : 'rounded-full';
   const style = { width: size, height: size };
 
   if (photo) {
