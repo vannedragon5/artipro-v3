@@ -18,6 +18,7 @@ PostgreSQL, base de production `artipro_v3`. Schéma initial : `database/schema_
 | est_verifie | bool | profil vérifié |
 | fournisseur_origine_id | bigint → fournisseurs | rattachement boutique |
 | bio, specialite, role_personnalise | text/varchar | profil |
+| photo_url, logo_url | varchar(255) | photo de profil / logo d'entreprise (fichiers `/uploads/` uniquement) |
 | est_privilegie | bool NOT NULL | droits admin |
 | created_at | timestamptz | date d'inscription |
 
@@ -101,6 +102,7 @@ actualites N─1 chantiers (optionnel)
 | `migrate_v8_planning.sql` | Planning : marge imprévus, dates prévues, durées d'équipe (jours/mois) + contraintes. |
 | `migrate_v9_veille_ia.sql` | Veille IA : `source_nom`, `source_url`, `est_ia`. |
 | `migrate_v10_veille_brouillons.sql` | Brouillons : `statut`, `tags` + index. |
+| `migrate_v11_avatars.sql` | `users.photo_url` (photo de profil) et `users.logo_url` (logo d'entreprise imprimé sur les documents). |
 
 Autres scripts historiques à la racine de `database/` : `seed_v3.sql` (données de démo), `fix_tables.sql`, `taches.sql`, `demandes.sql`, `quincaillerie.sql`, `commandes_fournisseurs.sql` (bases de travail/ajouts manuels).
 

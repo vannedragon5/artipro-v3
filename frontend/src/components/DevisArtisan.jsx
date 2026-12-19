@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { appel, post, msg, vocabTerrain } from '../util';
-import { ArrowLeft, Share, Printer } from '../icons';
+import { appel, post, msg, vocabTerrain, imgUrl } from '../util';
+import { ArrowLeft, Share } from '../icons';
+import DocumentPro from './DocumentPro';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(Number(n) || 0)) + ' FCFA';
 const num = (v) => parseFloat(String(v).replace(',', '.'));
@@ -214,60 +215,34 @@ export default function DevisArtisan({ user, defaultChantierId = null, initialDe
 
         {vue === 'detail' && devis && (
           <div className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-4 print:border-0 print:p-0">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h2 className="text-xl font-black text-blue-900">DEVIS</h2>
-                  <p className="text-sm text-gray-600">{devis.numero}</p>
-                  <p className="text-sm text-gray-600">{new Date(devis.created_at).toLocaleDateString('fr-FR')}</p>
-                </div>
-                <Badge statut={devis.statut} />
-              </div>
-              {devis.chantier_titre && (
-                <p className="mt-2 inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-                  {v.Projet} : {devis.chantier_titre}
-                </p>
-              )}
-              <div className="mt-3 text-sm">
-                <p className="font-bold text-gray-900">{devis.artisan_nom}</p>
-                {devis.artisan_tel && <p className="text-gray-600">Tél : {devis.artisan_tel}</p>}
-                {devis.artisan_zone && <p className="text-gray-600">{devis.artisan_zone}</p>}
-              </div>
-              {devis.client_nom && <p className="mt-3 text-sm"><span className="text-gray-500">Client : </span><span className="font-semibold">{devis.client_nom}</span></p>}
-              <p className="mt-2 font-semibold text-gray-900">{devis.objet}</p>
-
-              <table className="w-full mt-3 text-sm">
-                <thead>
-                  <tr className="border-b border-gray-300 text-left text-gray-500">
-                    <th className="py-1 font-semibold">Désignation</th>
-                    <th className="py-1 font-semibold text-right">Qté</th>
-                    <th className="py-1 font-semibold text-right">P.U.</th>
-                    <th className="py-1 font-semibold text-right">Montant</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {devis.lignes.map((l, i) => (
-                    <tr key={i} className="border-b border-gray-100 align-top">
-                      <td className="py-1.5 pr-2">{l.designation}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap">{l.quantite}{l.unite ? ` ${l.unite}` : ''}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap">{fmt(l.prix_unitaire)}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap font-semibold">{fmt(l.montant)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex justify-between items-center mt-3 pt-2 border-t-2 border-gray-800">
-                <span className="font-bold">TOTAL</span>
-                <span className="text-lg font-black">{fmt(devis.total)}</span>
-              </div>
-            </div>
+            <DocumentPro
+              type="devis"
+              data={{
+                numero: devis.numero,
+                date: devis.created_at,
+                validiteJours: 30,
+                statut: devis.statut,
+                totalAffiche: devis.total,
+                artisan: {
+                  nom: devis.artisan_nom,
+                  logo: devis.artisan_logo ? imgUrl(devis.artisan_logo) : '',
+                  metier: devis.artisan_specialite || '',
+                  adresse: devis.artisan_zone,
+                  tel: devis.artisan_tel,
+                },
+                client: { nom: devis.client_nom || 'Client non précisé' },
+                chantier: devis.chantier_titre ? { titre: devis.chantier_titre } : null,
+                lignes: (devis.lignes || []).map((l) => ({
+                  designation: l.designation, unite: l.unite, qte: l.quantite, pu: l.prix_unitaire,
+                })),
+              }}
+            />
 
             <div className="space-y-2 print:hidden">
               {devis.statut === 'brouillon' && (
                 <button onClick={marquerEnvoye} disabled={busy} className="w-full bg-blue-700 text-white font-bold py-3 rounded-xl active:bg-blue-800 disabled:opacity-60">Marquer comme envoyé</button>
               )}
               <button onClick={partager} className="w-full bg-green-600 text-white font-bold py-3 rounded-xl active:bg-green-700 inline-flex items-center justify-center gap-2"><Share size={18} /> Partager sur WhatsApp</button>
-              <button onClick={() => window.print()} className="w-full bg-white border border-gray-300 text-gray-800 font-semibold py-3 rounded-xl active:bg-gray-100 inline-flex items-center justify-center gap-2"><Printer size={18} /> Imprimer / enregistrer en PDF</button>
             </div>
           </div>
         )}

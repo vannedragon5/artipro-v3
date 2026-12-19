@@ -16,7 +16,7 @@ Légende des droits : **Public** = sans token · **Connecté** = token requis ·
 | POST | `/api/auth/register` | Public | Crée un compte (`nom`, `telephone`, `mot_de_passe`, `role`, `type_metier`, `specialite`, `invite_token`, `code_invitation` pour fournisseur, `boutique`) et renvoie un JWT + le user. |
 | POST | `/api/auth/login` | Public | Connexion par téléphone/mot de passe → JWT + user. Limitée en tentatives (15 min). |
 | GET | `/api/me` | Connecté | Profil complet de l'utilisateur courant (stats, chantiers, badges…). |
-| PUT | `/api/me/profil` | Connecté | Met à jour nom, zone, bio, spécialité, rôle personnalisé. |
+| PUT | `/api/me/profil` | Connecté | Met à jour nom, zone, bio, spécialité, rôle personnalisé, `photo_url` et `logo_url` (chemins `/uploads/` obtenus via `/api/upload`, `null` pour retirer). |
 | POST | `/api/certifications` | Rôle artisan/technicien | Ajoute une certification (titre + document). |
 
 ## Veille sectorielle
@@ -108,7 +108,7 @@ Légende des droits : **Public** = sans token · **Connecté** = token requis ·
 | PUT | `/api/mes-demandes/<id>/annuler` | Rôle client | Annule une demande. |
 | POST | `/api/devis` | Rôle artisan/technicien | Crée un devis (objet, lignes, chantier, client, demande). Calcul serveur. |
 | GET | `/api/devis` | Rôle artisan/technicien | Mes devis. |
-| GET | `/api/devis/<id>` | Connecté | Détail d'un devis. |
+| GET | `/api/devis/<id>` | Connecté | Détail d'un devis (+ `artisan_logo`, `artisan_photo`, `artisan_metier`, `artisan_specialite` pour le document imprimé). |
 | PUT | `/api/devis/<id>/statut` | Artisan ou client concerné | Change le statut (envoyé, accepté, refusé…). |
 
 ## Factures proforma
@@ -117,7 +117,7 @@ Légende des droits : **Public** = sans token · **Connecté** = token requis ·
 |---|---|---|---|
 | POST | `/api/factures` | Rôle artisan/technicien | Crée une facture (lignes, chantier, devis d'origine, client). |
 | GET | `/api/factures` | Rôle artisan/technicien/client | Liste selon le rôle. |
-| GET | `/api/factures/<id>` | Connecté concerné | Détail. |
+| GET | `/api/factures/<id>` | Connecté concerné | Détail (+ `artisan_logo`, `artisan_photo`, `artisan_metier`, `artisan_specialite`, `reste`, `titre_document`, `mention`). |
 | PUT | `/api/factures/<id>/paiement` | Rôle artisan/technicien | Enregistre un paiement (`deja_paye`). |
 
 ## Marketplace fournisseurs

@@ -5,6 +5,7 @@ import {
   Phone, Alert, Info, Tool, Briefcase, Robot,
 } from '../icons';
 import { Carrousel, Lightbox } from './Photos';
+import Avatar from './Avatar';
 
 const TYPES_PUB = {
   info: ['Information', Info, 'bg-blue-100 text-blue-800'],
@@ -45,9 +46,7 @@ function CarteIdentiteArtisan({
       <div className="px-4 pb-5 -mt-10 space-y-4">
         <div className="flex flex-col items-center text-center">
           <div className="w-20 h-20 rounded-2xl bg-white p-1 shadow-lg">
-            <div className="w-full h-full rounded-xl bg-gradient-to-br from-blue-800 to-slate-900 text-white flex items-center justify-center text-2xl font-black">
-              {(artisan.nom || '?').slice(0, 2).toUpperCase()}
-            </div>
+            <Avatar user={artisan} size={72} carre />
           </div>
 
           <div className="mt-2 space-y-1">

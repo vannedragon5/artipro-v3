@@ -61,6 +61,8 @@ et les vues plein écran : `profil`, `chantier` (ChecklistChantier), `admin`, `p
 | `DevisInverse.jsx` | Réponse à une demande client par un artisan. |
 | `Factures.jsx` | Factures proforma (artisan et client). |
 | `AdminPanel.jsx` | Back-office complet. |
+| `Avatar.jsx` | Avatar réutilisable : `photo_url` si présente, sinon initiales ; prop `carre` pour les grands avatars de profil. |
+| `DocumentPro.jsx` | Template officiel des documents (devis et facture proforma) : en-tête avec logo d'entreprise, parties, lignes, totaux, signatures, bouton « Imprimer / PDF ». Le nom du document (PDF) = nom du client + date de génération. |
 | `Photos.jsx` | `Carrousel` et `Lightbox` d'images. |
 | `PhoneInput.jsx` | Saisie de téléphone (indicatif Bénin 229, formatage). |
 | `LecteurAudio.jsx` | Lecture des messages vocaux. |

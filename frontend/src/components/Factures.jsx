@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { appel, post, msg, fmtDate, vocabTerrain } from '../util';
-import { ArrowLeft, Plus, Share, Printer } from '../icons';
+import { appel, post, msg, vocabTerrain, imgUrl } from '../util';
+import { ArrowLeft, Plus, Share } from '../icons';
+import DocumentPro from './DocumentPro';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(Number(n) || 0)) + ' FCFA';
 const num = (v) => parseFloat(String(v).replace(',', '.'));
@@ -258,52 +259,30 @@ export default function Factures({ role, user, defaultChantierId = null, initial
 
         {vue === 'detail' && fact && (
           <div className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-4 print:border-0 print:p-0">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h2 className="text-xl font-black text-blue-900 uppercase">{fact.titre_document}</h2>
-                  <p className="text-sm text-gray-600">{fact.numero}</p>
-                  <p className="text-sm text-gray-600">{fmtDate(fact.created_at)}</p>
-                </div>
-                <Badge f={fact} />
-              </div>
-              <div className="mt-3 text-sm">
-                <p className="font-bold text-gray-900">{fact.artisan_nom}</p>
-                {fact.artisan_tel && <p className="text-gray-600">Tél : {fact.artisan_tel}</p>}
-                {fact.artisan_zone && <p className="text-gray-600">{fact.artisan_zone}</p>}
-              </div>
-              {fact.client_nom && <p className="mt-3 text-sm"><span className="text-gray-500">Client : </span><span className="font-semibold">{fact.client_nom}</span></p>}
-              <p className="mt-2 font-semibold text-gray-900">{fact.objet}</p>
-
-              <table className="w-full mt-3 text-sm">
-                <thead>
-                  <tr className="border-b border-gray-300 text-left text-gray-500">
-                    <th className="py-1 font-semibold">Désignation</th>
-                    <th className="py-1 font-semibold text-right">Qté</th>
-                    <th className="py-1 font-semibold text-right">P.U.</th>
-                    <th className="py-1 font-semibold text-right">Montant</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {fact.lignes.map((l, i) => (
-                    <tr key={i} className="border-b border-gray-100 align-top">
-                      <td className="py-1.5 pr-2">{l.designation}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap">{l.quantite}{l.unite ? ` ${l.unite}` : ''}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap">{fmt(l.prix_unitaire)}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap font-semibold">{fmt(l.montant)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <div className="mt-3 pt-2 border-t-2 border-gray-800 space-y-1 text-sm">
-                <div className="flex justify-between items-center"><span className="font-bold">TOTAL</span><span className="text-lg font-black">{fmt(fact.total)}</span></div>
-                <div className="flex justify-between text-gray-700"><span>Déjà payé</span><span>{fmt(fact.deja_paye)}</span></div>
-                <div className="flex justify-between font-bold"><span>Reste à payer</span><span>{fmt(fact.reste)}</span></div>
-              </div>
-
-              <p className="mt-4 text-xs italic text-gray-700 border border-gray-300 rounded-lg p-2">{fact.mention}</p>
-            </div>
+            <DocumentPro
+              type="facture"
+              data={{
+                numero: fact.numero,
+                date: fact.created_at,
+                echeance: null,
+                statut: fact.statut === 'payee' ? 'payee' : fact.statut,
+                totalAffiche: fact.total,
+                acompte: Number(fact.deja_paye) || 0,
+                artisan: {
+                  nom: fact.artisan_nom,
+                  logo: fact.artisan_logo ? imgUrl(fact.artisan_logo) : '',
+                  metier: fact.artisan_specialite || '',
+                  adresse: fact.artisan_zone,
+                  tel: fact.artisan_tel,
+                },
+                client: { nom: fact.client_nom || 'Client non précisé' },
+                chantier: fact.chantier_titre ? { titre: fact.chantier_titre } : null,
+                lignes: (fact.lignes || []).map((l) => ({
+                  designation: l.designation, unite: l.unite, qte: l.quantite, pu: l.prix_unitaire,
+                })),
+                conditions: [fact.mention].filter(Boolean),
+              }}
+            />
 
             <div className="space-y-3 print:hidden">
               {artisan && (
@@ -318,9 +297,6 @@ export default function Factures({ role, user, defaultChantierId = null, initial
               )}
               <button onClick={partager} className="w-full bg-green-600 text-white font-bold py-3 rounded-xl active:bg-green-700 inline-flex items-center justify-center gap-2">
                 <Share size={18} /> Partager sur WhatsApp
-              </button>
-              <button onClick={() => window.print()} className="w-full bg-white border border-gray-300 text-gray-800 font-semibold py-3 rounded-xl active:bg-gray-100 inline-flex items-center justify-center gap-2">
-                <Printer size={18} /> Imprimer / enregistrer en PDF
               </button>
             </div>
           </div>

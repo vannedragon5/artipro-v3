@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { appel, post, msg, fmtDate, listePhotos, labelMetier, vocabTerrain, urlPartage, partagerLien } from '../util';
 import { Carrousel } from './Photos';
+import Avatar from './Avatar';
 import { Pen, Refresh, Trash, Alert, Info, Award, ThumbUp, ThumbDown, Share, Star, Tool, Globe, Robot } from '../icons';
 
 const TYPES = {
@@ -60,9 +61,7 @@ function Carte({ it, moiId, estPrivilegie, onOpenProfil, onOpenChantierPublic, o
     <article className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
       <div className="p-3.5 flex items-center gap-3">
         <button onClick={ouvrirAuteur} className="flex items-center gap-3 min-w-0 flex-1 text-left">
-          <span className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-blue-900 to-blue-700 text-white flex items-center justify-center font-black text-sm shadow-sm">
-            {nom.slice(0, 2).toUpperCase()}
-          </span>
+          <Avatar user={{ nom, photo_url: estIA ? null : it.auteur_photo }} size={40} />
           <span className="min-w-0">
             <span className="flex items-center gap-1.5 flex-wrap">
               <span className="font-bold text-gray-900 truncate">{nom}</span>
@@ -248,9 +247,7 @@ export default function Veille({ user, onOpenProfil, onOpenChantierPublic, onPub
           onClick={onPublier}
           className="w-full bg-white border border-gray-200 rounded-2xl p-3 flex items-center gap-3 text-left shadow-sm active:bg-gray-50"
         >
-          <span className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-black text-sm shrink-0">
-            {(user.nom || '?').slice(0, 2).toUpperCase()}
-          </span>
+          <Avatar user={user} size={40} />
           <span className="flex-1 text-sm text-gray-500">{v.publierPlaceholder}</span>
           <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg">Publier</span>
         </button>

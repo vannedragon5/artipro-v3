@@ -587,7 +587,7 @@ def register():
             cur.execute(
                 """INSERT INTO users (role, nom, telephone, mot_de_passe_hash, type_metier,
                                       specialite, zone_intervention, fournisseur_origine_id)
-                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id, role, nom""",
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id, role, nom, photo_url, logo_url""",
                 (role, nom, tel, generate_password_hash(mdp), metier, specialite, d.get("zone"), origine))
             user = cur.fetchone()
             if role == "fournisseur":
@@ -612,10 +612,10 @@ def login():
     if trop_d_essais(key):
         raise Abort("Trop de tentatives, réessaie dans 15 minutes", 429)
     with tx() as cur:
-        cur.execute("SELECT id, role, nom, mot_de_passe_hash FROM users WHERE telephone = %s", (tel,))
+        cur.execute("SELECT id, role, nom, mot_de_passe_hash, photo_url, logo_url FROM users WHERE telephone = %s", (tel,))
         u = cur.fetchone()
         if not u and tel.startswith("229") and len(tel) > 10:
-            cur.execute("SELECT id, role, nom, mot_de_passe_hash FROM users WHERE telephone = %s", (tel[3:],))
+            cur.execute("SELECT id, role, nom, mot_de_passe_hash, photo_url, logo_url FROM users WHERE telephone = %s", (tel[3:],))
             u = cur.fetchone()
         if not u or not check_password_hash(u["mot_de_passe_hash"], str(d.get("mot_de_passe", ""))):
             FAILS.setdefault(key, []).append(time.time())
@@ -624,7 +624,8 @@ def login():
         if d.get("invite_token"):
             accept_invite_by_token(cur, d.get("invite_token"), u["id"])
     return ok({"token": make_token(u["id"], u["role"]),
-               "user": {"id": u["id"], "role": u["role"], "nom": u["nom"]}})
+               "user": {"id": u["id"], "role": u["role"], "nom": u["nom"],
+                        "photo_url": u["photo_url"], "logo_url": u["logo_url"]}})
 
 
 @app.get("/api/me")
@@ -634,6 +635,7 @@ def me():
         cur.execute(
             """SELECT u.id, u.role, u.nom, u.telephone, u.type_metier, u.specialite,
                       u.zone_intervention, u.bio, u.role_personnalise, u.est_privilegie, u.est_verifie,
+                      u.photo_url, u.logo_url,
                       f.slug AS fournisseur_slug, f.nom AS fournisseur_nom,
                       (SELECT slug FROM fournisseurs WHERE user_id = u.id) AS boutique_slug
                FROM users u LEFT JOIN fournisseurs f ON f.id = u.fournisseur_origine_id
@@ -722,7 +724,7 @@ def feed():
                       c.titre AS chantier_titre, c.share_code AS chantier_share_code, c.est_public AS chantier_est_public,
                       u.nom AS auteur_nom, u.type_metier AS auteur_metier, u.role AS auteur_role,
                       u.role_personnalise AS auteur_role_personnalise, u.est_privilegie AS auteur_privilegie,
-                      u.est_verifie AS auteur_verifie, 'actualite' AS source
+                      u.est_verifie AS auteur_verifie, u.photo_url AS auteur_photo, 'actualite' AS source
                FROM actualites a
                LEFT JOIN users u ON u.id = a.auteur_id
                LEFT JOIN chantiers c ON c.id = a.chantier_id
@@ -1979,7 +1981,9 @@ def get_devis(devis_id):
         cur.execute(
             """SELECT d.id, d.numero, d.objet, d.client_nom, d.lignes, d.total, d.devise, d.statut,
                       d.chantier_id, c.titre AS chantier_titre, d.created_at,
-                      u.nom AS artisan_nom, u.telephone AS artisan_tel, u.zone_intervention AS artisan_zone
+                      u.nom AS artisan_nom, u.telephone AS artisan_tel, u.zone_intervention AS artisan_zone,
+                      u.logo_url AS artisan_logo, u.photo_url AS artisan_photo, u.specialite AS artisan_specialite,
+                      u.type_metier AS artisan_metier
                FROM devis d
                JOIN users u ON u.id = d.artisan_id
                LEFT JOIN chantiers c ON c.id = d.chantier_id
@@ -2311,7 +2315,7 @@ def chercher():
     with tx() as cur:
         cur.execute(
             """SELECT id, nom, role, type_metier, specialite, zone_intervention,
-                      est_verifie, role_personnalise, est_privilegie FROM users
+                      est_verifie, role_personnalise, est_privilegie, photo_url FROM users
                WHERE role IN ('artisan', 'technicien', 'fournisseur')
                  AND (nom ILIKE %s OR zone_intervention ILIKE %s OR type_metier::text ILIKE %s
                       OR COALESCE(specialite,'') ILIKE %s OR COALESCE(role_personnalise,'') ILIKE %s)
@@ -2326,7 +2330,7 @@ def chercher():
 def build_profil_public(cur, uid, viewer_uid=None, visitor_id=None):
     cur.execute(
         """SELECT id, role, nom, telephone, type_metier, specialite, zone_intervention, bio,
-                  est_verifie, role_personnalise, est_privilegie, created_at
+                  est_verifie, role_personnalise, est_privilegie, created_at, photo_url, logo_url
            FROM users WHERE id = %s AND (role IN ('artisan', 'technicien', 'fournisseur') OR id = %s)""",
         (uid, viewer_uid or -1))
     u = cur.fetchone()
@@ -2418,7 +2422,7 @@ def public_portfolio(uid):
         u = build_profil_public(cur, uid, viewer_uid=t[0] if t else None, visitor_id=vid)
         return ok({
             "artisan": {k: u[k] for k in ("id", "role", "nom", "telephone", "type_metier", "specialite",
-                                          "zone_intervention", "bio", "est_verifie",
+                                          "zone_intervention", "bio", "est_verifie", "photo_url", "logo_url",
                                           "role_personnalise", "est_privilegie", "stats", "est_moi")},
             "certifications": u["certifications"],
             "realisations": u["realisations"],
@@ -2556,10 +2560,21 @@ def maj_profil():
         if d["type_metier"] not in METIERS:
             raise Abort("Métier invalide")
         sets.append("type_metier = %s"); vals.append(d["type_metier"])
+    # Photo de profil et logo d'entreprise : uniquement des fichiers envoyés
+    # via /api/upload (jamais une URL externe). null = retirer.
+    for champ in ("photo_url", "logo_url"):
+        if champ in d:
+            val = d[champ]
+            if val in (None, ""):
+                sets.append(f"{champ} = NULL")
+            else:
+                if not photo_ok(val):
+                    raise Abort(f"{'Photo de profil' if champ == 'photo_url' else 'Logo'} invalide (envoie une image jpg, png ou webp depuis l’appli)")
+                sets.append(f"{champ} = %s"); vals.append(val)
     if not sets:
         raise Abort("Rien à modifier")
     with tx() as cur:
-        cur.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = %s RETURNING id, nom, type_metier, specialite, zone_intervention, bio",
+        cur.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = %s RETURNING id, nom, type_metier, specialite, zone_intervention, bio, photo_url, logo_url",
                     vals + [g.user_id])
         return ok(cur.fetchone())
 
@@ -2585,7 +2600,9 @@ def lire_facture(cur, fid, uid):
     cur.execute(
         """SELECT f.id, f.numero, f.objet, f.client_nom, f.lignes, f.total, f.deja_paye, f.devise, f.statut,
                   f.created_at, f.chantier_id, c.titre AS chantier_titre,
-                  u.nom AS artisan_nom, u.telephone AS artisan_tel, u.zone_intervention AS artisan_zone
+                  u.nom AS artisan_nom, u.telephone AS artisan_tel, u.zone_intervention AS artisan_zone,
+                  u.logo_url AS artisan_logo, u.photo_url AS artisan_photo, u.specialite AS artisan_specialite,
+                  u.type_metier AS artisan_metier
            FROM factures f
            JOIN users u ON u.id = f.artisan_id
            LEFT JOIN chantiers c ON c.id = f.chantier_id

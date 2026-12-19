@@ -5,6 +5,7 @@ import {
   MapPin, Trash, Share, Globe, Briefcase, Award,
 } from '../icons';
 import { Carrousel } from './Photos';
+import Avatar from './Avatar';
 import EditProfil from './EditProfil';
 import AjoutRealisation from './AjoutRealisation';
 
@@ -267,9 +268,7 @@ export default function Profil({ userId, moiId, onBack, onOpenChantierPublic }) 
               <div className="h-24 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 relative" />
               <div className="px-4 pb-5 -mt-10 text-center space-y-2">
                 <div className="w-20 h-20 mx-auto rounded-2xl bg-white p-1 shadow-lg">
-                  <div className="w-full h-full rounded-xl bg-gradient-to-br from-blue-700 to-slate-900 text-white flex items-center justify-center text-2xl font-black">
-                    {(p.nom || '?').slice(0, 2).toUpperCase()}
-                  </div>
+                  <Avatar user={p} size={72} carre />
                 </div>
 
                 <div>

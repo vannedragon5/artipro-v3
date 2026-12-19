@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { post, msg, METIERS } from '../util';
-import { ArrowLeft, Check } from '../icons';
+import { post, msg, METIERS, envoyerPhoto, imgUrl } from '../util';
+import { ArrowLeft, Check, Camera, Close } from '../icons';
 
 export default function EditProfil({ profil, onClose, onSaved }) {
   const [nom, setNom] = useState(profil.nom || '');
@@ -10,11 +10,24 @@ export default function EditProfil({ profil, onClose, onSaved }) {
   const [bio, setBio] = useState(profil.bio || '');
   const [certifs, setCertifs] = useState(profil.certifications || []);
   const [nouvelle, setNouvelle] = useState('');
+  const [photoUrl, setPhotoUrl] = useState(profil.photo_url || '');
+  const [logoUrl, setLogoUrl] = useState(profil.logo_url || '');
+  const [envoi, setEnvoi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const artisan = profil.role === 'artisan' || profil.role === 'technicien';
   const inp = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base bg-white focus:outline-none focus:border-blue-600';
+
+  const choisirImage = async (e, setter) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setEnvoi(true);
+    setErr('');
+    try { setter(await envoyerPhoto(f)); } catch (e2) { setErr(msg(e2)); }
+    setEnvoi(false);
+  };
 
   const enregistrer = async (e) => {
     e.preventDefault();
@@ -25,6 +38,8 @@ export default function EditProfil({ profil, onClose, onSaved }) {
     try {
       await post('/api/me/profil', {
         nom: nom.trim(), zone_intervention: zone.trim(), bio: bio.trim(),
+        photo_url: photoUrl || null,
+        logo_url: logoUrl || null,
         ...(artisan ? { type_metier: metier, specialite: specialite.trim() } : {}),
       }, 'PUT');
       onSaved();
@@ -57,6 +72,56 @@ export default function EditProfil({ profil, onClose, onSaved }) {
         {info && <p className="text-sm text-green-700 font-medium">{info}</p>}
 
         <form onSubmit={enregistrer} className="space-y-3">
+          <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+            <h2 className="font-bold text-gray-900 text-sm">Photo de profil</h2>
+            <div className="flex items-center gap-3">
+              {photoUrl ? (
+                <img src={imgUrl(photoUrl)} alt="" className="w-16 h-16 rounded-full object-cover border border-gray-200" />
+              ) : (
+                <span className="w-16 h-16 rounded-full bg-blue-900 text-white flex items-center justify-center font-black text-lg">
+                  {(nom || '?').slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <label className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 px-3 py-2 rounded-lg cursor-pointer">
+                  <Camera size={14} /> {envoi ? 'Envoi...' : photoUrl ? 'Changer la photo' : 'Ajouter une photo'}
+                  <input type="file" accept="image/*" className="hidden" disabled={envoi} onChange={(e) => choisirImage(e, setPhotoUrl)} />
+                </label>
+                {photoUrl && (
+                  <button type="button" onClick={() => setPhotoUrl('')} className="inline-flex items-center gap-1 text-xs font-semibold text-red-600">
+                    <Close size={12} /> Retirer
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="text-[11px] text-gray-500">Visible sur ton profil et à côté de tes publications.</p>
+          </div>
+
+          {artisan && (
+            <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+              <h2 className="font-bold text-gray-900 text-sm">Logo de l'entreprise</h2>
+              <div className="flex items-center gap-3">
+                {logoUrl ? (
+                  <img src={imgUrl(logoUrl)} alt="" className="w-16 h-16 rounded-lg object-contain border border-gray-200 bg-gray-50" />
+                ) : (
+                  <span className="w-16 h-16 rounded-lg bg-gray-100 text-gray-400 flex items-center justify-center text-[10px] font-bold text-center px-1">Pas de logo</span>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 px-3 py-2 rounded-lg cursor-pointer">
+                    <Camera size={14} /> {envoi ? 'Envoi...' : logoUrl ? 'Changer le logo' : 'Importer un logo'}
+                    <input type="file" accept="image/*" className="hidden" disabled={envoi} onChange={(e) => choisirImage(e, setLogoUrl)} />
+                  </label>
+                  {logoUrl && (
+                    <button type="button" onClick={() => setLogoUrl('')} className="inline-flex items-center gap-1 text-xs font-semibold text-red-600">
+                      <Close size={12} /> Retirer
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="text-[11px] text-gray-500">Le logo est imprimé sur tes devis et factures proforma.</p>
+            </div>
+          )}
+
           <label className="block text-sm font-semibold text-gray-700">Nom
             <input className={`${inp} mt-1`} value={nom} onChange={(e) => setNom(e.target.value)} />
           </label>

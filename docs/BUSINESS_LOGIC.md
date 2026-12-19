@@ -109,11 +109,19 @@ Data :
 - **Étoiles** : `POINTS_PAR_ETOILE = 5` appréciations nettes (j'aime − je n'aime pas) = 1 étoile, plafonnées à 5. Calculées par `etoiles()` et agrégées par `stats_appreciations()` / `batch_etoiles()`.
 - Indice de confiance (`/api/artisans/<id>/reputation`) : moyenne des avis × 10 + bonus chantiers livrés + bonus certification vérifiée.
 
+## 7 bis. Photo de profil et logo d'entreprise (v11)
+
+- `users.photo_url` : photo de profil, affichée à la place des initiales (en-tête de l'app, profil, recherche, cartes publiques, feed).
+- `users.logo_url` : logo de l'entreprise, imprimé en haut des devis et factures proforma.
+- Modifiables depuis « Modifier mon profil » (`PUT /api/me/profil`), après envoi du fichier via `POST /api/upload`.
+- Seuls des fichiers envoyés depuis l'app sont acceptés (`/uploads/<uuid>.jpg|png|webp`) ; une URL externe est refusée (`400`). `null` retire l'image.
+
 ## 8. Devis et factures
 
 - Calculs **serveur uniquement** (`calc_lignes`) en `Decimal`, arrondi demi-supérieur, unité XOF entière.
 - Validation : désignation non vide, quantité > 0, prix ≥ 0, montant < 10^12.
 - Numérotation : `DV-<année>-<id sur 5 chiffres>` (devis) ; les factures utilisent `TITRE_FACTURE = "Facture proforma"` avec la mention légale « ce n'est pas une facture normalisée ».
+- **Rendu des documents** : devis et factures sont affichés avec `DocumentPro` (format imprimable A4, logo de l'entreprise, en-tête émetteur/client, lignes, totaux, acompte, signatures). Le nom du PDF généré à l'impression est `<nom du client> - <date de génération>`.
 - Cycle devis : `brouillon` → `envoye`/`accepte`/`refuse` (le client peut répondre via `PUT /api/devis/<id>/statut` pour son devis).
 - Facture : `statut` (`envoyee`…), `deja_paye` mis à jour par le paiement ; le client peut la consulter.
 

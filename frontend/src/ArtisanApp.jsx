@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Veille from './components/Veille';
+import Avatar from './components/Avatar';
 import PublierVeille from './components/PublierVeille';
 import MesChantiers from './components/MesChantiers';
 import ChecklistChantier from './components/ChecklistChantier';
@@ -44,6 +45,13 @@ export default function ArtisanApp({ user, onLogout, initialTab = 'accueil', ini
   const [publicChantierCode, setPublicChantierCode] = useState(null);
   const [menu, setMenu] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  // Version fraîche de l'utilisateur (photo de profil mise à jour après édition).
+  const [moi, setMoi] = useState(user);
+  useEffect(() => {
+    let annule = false;
+    appel('/api/me').then((m) => { if (!annule && m) setMoi(m); }).catch(() => {});
+    return () => { annule = true; };
+  }, [refresh]);
   const [nbDemandes, setNbDemandes] = useState(0);
   const [rep, setRep] = useState(null);
 
@@ -161,10 +169,10 @@ export default function ArtisanApp({ user, onLogout, initialTab = 'accueil', ini
           </button>
           <button
             onClick={() => setProfilId(user.id)}
-            className="w-9 h-9 bg-amber-400 text-slate-950 rounded-full flex items-center justify-center font-black text-xs border-2 border-white/80 shadow-sm active:scale-95 transition-transform"
+            className="rounded-full border-2 border-white/80 shadow-sm active:scale-95 transition-transform"
             aria-label="Mon profil"
           >
-            {(user.nom || '?').slice(0, 2).toUpperCase()}
+            <Avatar user={moi} size={36} />
           </button>
         </div>
       </header>
@@ -174,7 +182,7 @@ export default function ArtisanApp({ user, onLogout, initialTab = 'accueil', ini
         {tab === 'accueil' && (
           <Veille
             key={refresh}
-            user={user}
+            user={moi}
             onOpenProfil={setProfilId}
             onOpenChantierPublic={setPublicChantierCode}
             onPublier={() => setVue('publier')}
