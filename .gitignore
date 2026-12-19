@@ -1,0 +1,32 @@
+# Secrets et configuration locale
+backend/.env
+.env
+*.env.local
+
+# Médias et données utilisateurs
+backend/uploads/
+*.sql.gz
+*.dump
+
+# État d'exécution
+scripts/.veille_historique.json
+*.log
+
+# Dépendances et builds
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

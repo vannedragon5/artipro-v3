@@ -1,0 +1,20 @@
+-- Migration V5 : Extension des métiers (Technicien général, Informaticien, métiers techniques et construction)
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'technicien_general';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'menuiserie';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'charpente_couverture';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'soudure_ferronnerie';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'vitrerie_aluminium';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'staff_placo';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'etancheite_isolation';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'climatisation_froid';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'energie_solaire';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'informatique_reseaux';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'telecoms_fibre';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'securite_videosurveillance';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'domotique_automatisme';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'electromecanique';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'maintenance_industrielle';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'genie_civil';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'amenagement_paysager';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'chef_projet_travaux';
+ALTER TYPE metier ADD VALUE IF NOT EXISTS 'autre';
