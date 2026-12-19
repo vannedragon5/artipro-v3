@@ -45,7 +45,7 @@ function CarteIdentiteArtisan({
 
       <div className="px-4 pb-5 -mt-10 space-y-4">
         <div className="flex flex-col items-center text-center">
-          <div className="w-20 h-20 rounded-2xl bg-white p-1 shadow-lg">
+          <div className="w-20 h-20 rounded-2xl bg-white p-1 shadow-lg relative">
             <Avatar user={artisan} size={72} carre />
           </div>
 
