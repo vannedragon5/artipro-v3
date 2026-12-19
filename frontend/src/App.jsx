@@ -65,7 +65,7 @@ function ClientApp({ user, onLogout }) {
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
       <header className="bg-slate-900 text-white px-4 py-3 flex justify-between items-center shadow-md">
-        <h1 className="text-xl font-black tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
+        <h1 className="text-xl font-black tracking-wide flex items-center gap-2"><img src="/logo-artipro.jpg" alt="ArtiPro" className="w-8 h-8 rounded-lg object-cover shadow-sm" />ARTI<span className="text-amber-400">PRO</span></h1>
         <button onClick={onLogout} className="inline-flex items-center gap-1.5 text-sm text-blue-200 font-semibold"><Logout size={16} /> Déconnexion</button>
       </header>
       <main className="p-4 max-w-xl mx-auto space-y-3">
@@ -85,7 +85,8 @@ function InviteConfirm({ inviteInfo, currentUser, onJoin, onSwitch, onCancel, bu
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-blue-950 to-blue-900 flex flex-col justify-center px-5 py-8">
       <div className="max-w-md w-full mx-auto space-y-5">
         <div className="text-center">
-          <h1 className="text-3xl font-black text-white tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
+          <img src="/logo-artipro.jpg" alt="ArtiPro" className="w-20 h-20 rounded-2xl object-cover mx-auto shadow-lg" />
+          <h1 className="mt-3 text-3xl font-black text-white tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
           <p className="text-blue-200 text-xs mt-1 font-medium uppercase tracking-widest">Invitation chantier</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-2xl space-y-4">

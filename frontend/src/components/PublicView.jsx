@@ -318,6 +318,7 @@ export default function PublicView({
                 <ArrowLeft size={20} />
               </button>
             )}
+            <img src="/logo-artipro.jpg" alt="ArtiPro" className="w-8 h-8 rounded-lg object-cover shadow-sm" />
             <span className="font-black tracking-wide text-lg">ARTI<span className="text-amber-400">PRO</span></span>
           </div>
           <div className="flex items-center gap-2">

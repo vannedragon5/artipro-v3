@@ -148,6 +148,7 @@ export default function ArtisanApp({ user, onLogout, initialTab = 'accueil', ini
     <div className="bg-slate-50 min-h-screen pb-16 font-sans relative">
       <header className="bg-slate-900 text-white px-4 py-3 sticky top-0 z-10 flex justify-between items-center shadow-md">
         <div className="flex items-center gap-2">
+          <img src="/logo-artipro.jpg" alt="ArtiPro" className="w-8 h-8 rounded-lg object-cover shadow-sm" />
           <h1 className="text-xl font-black tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
           <span className="text-[10px] font-bold uppercase tracking-wider bg-white/10 text-blue-200 px-2 py-0.5 rounded-full">{v.badgeMode}</span>
           {user.est_privilegie && (

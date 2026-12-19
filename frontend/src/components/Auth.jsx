@@ -78,7 +78,8 @@ export default function Auth({ onSuccess, inviteToken, onCancelPublic }) {
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-blue-950 to-blue-900 flex flex-col justify-center px-5 py-8">
       <div className="max-w-md w-full mx-auto space-y-5">
         <div className="text-center">
-          <h1 className="text-3xl font-black text-white tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
+          <img src="/logo-artipro.jpg" alt="ArtiPro" className="w-20 h-20 rounded-2xl object-cover mx-auto shadow-lg" />
+          <h1 className="mt-3 text-3xl font-black text-white tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
           <p className="text-blue-200 text-xs mt-1 font-medium uppercase tracking-widest">Mode Terrain & Chantiers</p>
         </div>
 
