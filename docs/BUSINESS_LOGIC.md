@@ -122,6 +122,7 @@ Data :
 - Validation : désignation non vide, quantité > 0, prix ≥ 0, montant < 10^12.
 - Numérotation : `DV-<année>-<id sur 5 chiffres>` (devis) ; les factures utilisent `TITRE_FACTURE = "Facture proforma"` avec la mention légale « ce n'est pas une facture normalisée ».
 - **Rendu des documents** : devis et factures sont affichés avec `DocumentPro` (format imprimable A4, logo de l'entreprise, en-tête émetteur/client, lignes, totaux, acompte, signatures). Le nom du PDF généré à l'impression est `<nom du client> - <date de génération>`.
+- **Envoi WhatsApp** : le bouton « Envoyer par WhatsApp » génère le PDF du document (DOM réel) et le partage via `navigator.share` quand le téléphone le permet : WhatsApp apparaît dans la feuille de partage et c'est bien le PDF qui est envoyé. Sur ordinateur (pas de partage de fichiers), le PDF est téléchargé pour être joint manuellement.
 - Cycle devis : `brouillon` → `envoye`/`accepte`/`refuse` (le client peut répondre via `PUT /api/devis/<id>/statut` pour son devis).
 - Facture : `statut` (`envoyee`…), `deja_paye` mis à jour par le paiement ; le client peut la consulter.
 

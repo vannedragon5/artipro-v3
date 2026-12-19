@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { appel, post, msg, vocabTerrain, imgUrl } from '../util';
-import { ArrowLeft, Plus, Share } from '../icons';
+import { ArrowLeft, Plus } from '../icons';
 import DocumentPro from './DocumentPro';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(Number(n) || 0)) + ' FCFA';
@@ -145,18 +145,6 @@ export default function Factures({ role, user, defaultChantierId = null, initial
     setBusy(false);
   };
 
-  const partager = () => {
-    const texte = [
-      `${fact.titre_document} ${fact.numero} - ${fact.objet}`,
-      ...fact.lignes.map((l) => `- ${l.designation} : ${l.quantite}${l.unite ? ' ' + l.unite : ''} x ${fmt(l.prix_unitaire)} = ${fmt(l.montant)}`),
-      `Total : ${fmt(fact.total)}`,
-      `Déjà payé : ${fmt(fact.deja_paye)}`,
-      `Reste à payer : ${fmt(fact.reste)}`,
-      fact.mention,
-      `${fact.artisan_nom}${fact.artisan_tel ? ' - ' + fact.artisan_tel : ''}`,
-    ].join('\n');
-    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
-  };
 
   const retour = () => {
     setErr('');
@@ -295,9 +283,6 @@ export default function Factures({ role, user, defaultChantierId = null, initial
                   </button>
                 </div>
               )}
-              <button onClick={partager} className="w-full bg-green-600 text-white font-bold py-3 rounded-xl active:bg-green-700 inline-flex items-center justify-center gap-2">
-                <Share size={18} /> Partager sur WhatsApp
-              </button>
             </div>
           </div>
         )}

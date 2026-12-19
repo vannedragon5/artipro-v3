@@ -13,6 +13,7 @@ Application React 19 (JSX, fonctions composants), Vite 8, Tailwind CSS 3. Mobile
 | `util.js` | `API`, `appel()`/`post()`, `msg()`, métiers et labels (`METIERS`, `labelMetier`), `vocabTerrain()` (vocabulaire adapté aux profils IT : « intervention » au lieu de « chantier »), dates, partage (`urlPartage`, `partagerLien`), photos (`listePhotos`). |
 | `icons.jsx` | Jeu d'icônes SVG maison (trait 2px, viewBox 24) : `Robot`, `Refresh`, `Star`, `ThumbUp`, etc. |
 | `pwa.js` | Événements d'installation PWA (`beforeinstallprompt`, `appinstalled`). |
+| `pdf.js` | Génération PDF du document affiché (`html2canvas` + `jspdf`, chargés à la demande) et partage du fichier via la feuille de partage du téléphone (WhatsApp), avec repli téléchargement sur ordinateur. |
 
 ## Routage (sans routeur)
 

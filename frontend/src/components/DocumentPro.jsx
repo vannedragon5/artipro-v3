@@ -1,5 +1,7 @@
 // src/components/DocumentPro.jsx
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { partagerPdf } from "../pdf";
+import { Share } from "../icons";
 
 const ACCENT = "#0f766e"; // couleur ArtiPro : à changer ici seulement
 
@@ -54,19 +56,54 @@ export default function DocumentPro({ type = "devis", data }) {
     window.print();
   };
 
+  // Partage du document en PDF (WhatsApp via la feuille de partage du téléphone).
+  const articleRef = useRef(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreurPdf, setErreurPdf] = useState("");
+  const envoyerWhatsApp = async () => {
+    if (envoi || !articleRef.current) return;
+    setEnvoi(true);
+    setErreurPdf("");
+    try {
+      const r = await partagerPdf(
+        articleRef.current,
+        nomDocument,
+        `${isFacture ? "Facture" : "Devis"} ${numero} - ${artisan?.nom || ""}`,
+      );
+      if (r === "telecharge") {
+        setErreurPdf("PDF téléchargé : joins-le à WhatsApp manuellement sur ordinateur.");
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") {
+        setErreurPdf("Impossible de créer le PDF. Utilise « Imprimer / PDF ».");
+      }
+    }
+    setEnvoi(false);
+  };
+
   return (
     <div className="bg-gray-100 py-6 print:bg-white print:py-0">
-      <div className="mx-auto mb-4 flex max-w-[210mm] justify-end px-2 print:hidden">
-        <button
-          onClick={imprimer}
-          className="rounded-lg px-4 py-2 text-sm font-medium text-white"
-          style={{ background: ACCENT }}
-        >
-          Imprimer / PDF
-        </button>
+      <div className="mx-auto mb-4 flex max-w-[210mm] flex-col items-end gap-1 px-2 print:hidden">
+        <div className="flex gap-2">
+          <button
+            onClick={envoyerWhatsApp}
+            disabled={envoi}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          >
+            <Share size={15} /> {envoi ? "Création du PDF..." : "Envoyer par WhatsApp"}
+          </button>
+          <button
+            onClick={imprimer}
+            className="rounded-lg px-4 py-2 text-sm font-medium text-white"
+            style={{ background: ACCENT }}
+          >
+            Imprimer / PDF
+          </button>
+        </div>
+        {erreurPdf && <p className="text-[11px] font-medium text-amber-700">{erreurPdf}</p>}
       </div>
 
-      <article className="relative mx-auto min-h-[297mm] w-full max-w-[210mm] overflow-hidden bg-white p-10 text-[13px] leading-relaxed text-slate-800 shadow-lg print:shadow-none">
+      <article ref={articleRef} className="relative mx-auto min-h-[297mm] w-full max-w-[210mm] overflow-hidden bg-white p-10 text-[13px] leading-relaxed text-slate-800 shadow-lg print:shadow-none">
         {/* Bandeau */}
         <div className="absolute inset-x-0 top-0 h-2" style={{ background: ACCENT }} />
 

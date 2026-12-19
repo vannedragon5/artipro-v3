@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { appel, post, msg, vocabTerrain, imgUrl } from '../util';
-import { ArrowLeft, Share } from '../icons';
+import { ArrowLeft } from '../icons';
 import DocumentPro from './DocumentPro';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(Number(n) || 0)) + ' FCFA';
@@ -119,15 +119,6 @@ export default function DevisArtisan({ user, defaultChantierId = null, initialDe
     setBusy(false);
   };
 
-  const partager = () => {
-    const texte = [
-      `Devis ${devis.numero} - ${devis.objet}`,
-      ...devis.lignes.map((l) => `- ${l.designation} : ${l.quantite}${l.unite ? ' ' + l.unite : ''} x ${fmt(l.prix_unitaire)} = ${fmt(l.montant)}`),
-      `Total : ${fmt(devis.total)}`,
-      `${devis.artisan_nom}${devis.artisan_tel ? ' - ' + devis.artisan_tel : ''}`,
-    ].join('\n');
-    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
-  };
 
   const retour = () => {
     setErr('');
@@ -242,7 +233,6 @@ export default function DevisArtisan({ user, defaultChantierId = null, initialDe
               {devis.statut === 'brouillon' && (
                 <button onClick={marquerEnvoye} disabled={busy} className="w-full bg-blue-700 text-white font-bold py-3 rounded-xl active:bg-blue-800 disabled:opacity-60">Marquer comme envoyé</button>
               )}
-              <button onClick={partager} className="w-full bg-green-600 text-white font-bold py-3 rounded-xl active:bg-green-700 inline-flex items-center justify-center gap-2"><Share size={18} /> Partager sur WhatsApp</button>
             </div>
           </div>
         )}
