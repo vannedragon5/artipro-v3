@@ -242,39 +242,3 @@ function Row({ label, value, bold }) {
     </div>
   );
 }
-
-/* ---------- Données d'exemple (à remplacer par les vraies données) ---------- */
-export const exemple = {
-  numero: "DEV-2026-0042",
-  date: "2026-12-19",
-  validiteJours: 30,
-  echeance: "2027-01-18",
-  statut: "en_attente", // "payee" pour le tampon
-  artisan: {
-    nom: "Atelier Koffi Menuiserie",
-    metier: "Menuiserie & agencement",
-    adresse: "Abomey-Calavi, Bénin",
-    tel: "+229 01 00 00 00 00",
-    email: "contact@exemple.bj",
-    ifu: "0000000000000",
-  },
-  client: {
-    nom: "M. Adjovi Sènami",
-    adresse: "Cotonou, Bénin",
-    tel: "+229 01 11 11 11 11",
-  },
-  chantier: { titre: "Taf de M. Adjovi : portes et placards", lieu: "Cotonou, Fidjrossè" },
-  lignes: [
-    { designation: "Porte intérieure en bois massif", detail: "Pose et finition comprises", qte: 3, unite: "u", pu: 85000 },
-    { designation: "Placard mural sur mesure", detail: "Panneaux mélaminés, 2 portes coulissantes", qte: 1, unite: "u", pu: 240000 },
-    { designation: "Main-d'œuvre", qte: 5, unite: "jour", pu: 15000 },
-  ],
-  remisePct: 5,
-  tvaPct: 0,
-  acompte: 150000,
-  conditions: [
-    "Acompte de 50 % à la commande.",
-    "Délai d'exécution : 2 semaines après acompte.",
-    "Tout travail supplémentaire fera l'objet d'un avenant.",
-  ],
-};
