@@ -237,7 +237,12 @@ def clean_tags(tags, maxi=10):
 
 
 def get_chantier_access(cur, chantier_id, user_id=None, user_role=None):
-    """Retourne (chantier, role_sur_chantier) où role_sur_chantier vaut 'chef', 'technicien' ou None."""
+    """Retourne (chantier, role_sur_chantier).
+
+    role_sur_chantier vaut : 'chef' (créateur du chantier / admin),
+    'co_chef' (gère les équipes et l'avancement), 'responsable' (responsable
+    d'une équipe), 'technicien' (membre) ou None (aucun accès).
+    """
     uid = user_id if user_id is not None else getattr(g, "user_id", None)
     urole = user_role if user_role is not None else getattr(g, "role", None)
     cur.execute(
@@ -258,7 +263,12 @@ def get_chantier_access(cur, chantier_id, user_id=None, user_role=None):
                WHERE chantier_id = %s AND user_id = %s AND statut = 'actif'""", (chantier_id, uid))
         m = cur.fetchone()
         if m:
-            return ch, m["role_chantier"]
+            role = m["role_chantier"]
+            if role == "chef":          # ancienne valeur = co-chef
+                role = "co_chef"
+            elif role not in ("co_chef", "responsable"):
+                role = "technicien"
+            return ch, role
     return ch, None
 
 
@@ -275,6 +285,15 @@ def require_chantier_chef(cur, chantier_id):
     ch, role = require_chantier_member(cur, chantier_id)
     if role != "chef":
         raise Abort("Action réservée au chef d'équipe", 403)
+    return ch
+
+
+def require_chantier_gestion(cur, chantier_id):
+    """Chef du chantier ou co-chef d'équipe : gestion opérationnelle
+    (étapes, membres, invitations, infos du chantier, planning des équipes)."""
+    ch, role = require_chantier_member(cur, chantier_id)
+    if role not in ("chef", "co_chef"):
+        raise Abort("Action réservée au chef ou au co-chef d'équipe", 403)
     return ch
 
 
@@ -1227,7 +1246,7 @@ def get_chantier_detail(chantier_id):
 def update_chantier(chantier_id):
     d = request.get_json(silent=True) or {}
     with tx() as cur:
-        require_chantier_chef(cur, chantier_id)
+        require_chantier_gestion(cur, chantier_id)
         sets, vals = [], []
         if "titre" in d:
             t = str(d["titre"]).strip()
@@ -1263,7 +1282,7 @@ def update_chantier(chantier_id):
 @auth_required("artisan", "technicien")
 def lancer_chantier(chantier_id):
     with tx() as cur:
-        ch = require_chantier_chef(cur, chantier_id)
+        ch = require_chantier_gestion(cur, chantier_id)
         if ch["statut"] == "cloture":
             raise Abort("Ce chantier est déjà clôturé", 409)
         cur.execute(
@@ -1323,7 +1342,7 @@ def update_equipe(equipe_id):
         eq = cur.fetchone()
         if not eq:
             raise Abort("Équipe introuvable", 404)
-        require_chantier_chef(cur, eq["chantier_id"])
+        require_chantier_gestion(cur, eq["chantier_id"])
         nom = str(d.get("nom", eq["nom"])).strip()
         if not nom or len(nom) > 120:
             raise Abort("Nom d'équipe invalide")
@@ -1370,14 +1389,18 @@ def inviter_membre(chantier_id):
     tel = clean_phone(d.get("telephone"))
     nom_invite = str(d.get("nom") or "").strip()[:255] or None
     equipe_id = d.get("equipe_id")
-    role_ch = d.get("role_chantier") if d.get("role_chantier") in ("chef", "technicien") else "technicien"
+    role_ch = d.get("role_chantier") if d.get("role_chantier") in ("chef", "co_chef", "responsable", "technicien") else "technicien"
+    if role_ch == "chef":            # ancien nom du co-chef
+        role_ch = "co_chef"
+    if role_ch == "responsable" and equipe_id is None:
+        raise Abort("Un responsable d'équipe doit être rattaché à une équipe")
     generer_lien = bool(d.get("generer_lien", False))
     if not generer_lien and not tel:
         raise Abort("Indique le numéro de téléphone ou génère un lien d'invitation")
     if tel and not 8 <= len(tel) <= 15:
         raise Abort("Numéro de téléphone invalide")
     with tx() as cur:
-        ch = require_chantier_chef(cur, chantier_id)
+        ch = require_chantier_gestion(cur, chantier_id)
         if equipe_id is not None:
             cur.execute("SELECT id FROM equipes_chantier WHERE id = %s AND chantier_id = %s", (equipe_id, chantier_id))
             if not cur.fetchone():
@@ -1477,13 +1500,23 @@ def accepter_invitation(token):
 def update_membre(chantier_id, membre_id):
     d = request.get_json(silent=True) or {}
     with tx() as cur:
-        require_chantier_chef(cur, chantier_id)
+        require_chantier_gestion(cur, chantier_id)
         equipe_id = d.get("equipe_id")
         if equipe_id is not None:
             cur.execute("SELECT id FROM equipes_chantier WHERE id = %s AND chantier_id = %s", (equipe_id, chantier_id))
             if not cur.fetchone():
                 raise Abort("Équipe introuvable", 404)
-        role_ch = d.get("role_chantier") if d.get("role_chantier") in ("chef", "technicien") else None
+        role_ch = d.get("role_chantier") if d.get("role_chantier") in ("chef", "co_chef", "responsable", "technicien") else None
+        if role_ch == "chef":            # ancien nom du co-chef
+            role_ch = "co_chef"
+        if role_ch == "responsable":
+            cible_equipe = equipe_id if "equipe_id" in d else None
+            if cible_equipe is None:
+                cur.execute("SELECT equipe_id FROM chantier_membres WHERE id = %s AND chantier_id = %s", (membre_id, chantier_id))
+                mrow = cur.fetchone()
+                cible_equipe = mrow["equipe_id"] if mrow else None
+            if cible_equipe is None:
+                raise Abort("Un responsable d'équipe doit être rattaché à une équipe")
         sets, vals = [], []
         if "equipe_id" in d:
             sets.append("equipe_id = %s"); vals.append(equipe_id)
@@ -1503,7 +1536,11 @@ def update_membre(chantier_id, membre_id):
 @auth_required("artisan", "technicien")
 def delete_membre(chantier_id, membre_id):
     with tx() as cur:
-        require_chantier_chef(cur, chantier_id)
+        ch = require_chantier_gestion(cur, chantier_id)
+        cur.execute("SELECT user_id FROM chantier_membres WHERE id = %s AND chantier_id = %s", (membre_id, chantier_id))
+        cible = cur.fetchone()
+        if cible and cible["user_id"] == ch["artisan_id"]:
+            raise Abort("Le chef du chantier ne peut pas être retiré", 403)
         cur.execute("DELETE FROM chantier_membres WHERE id = %s AND chantier_id = %s RETURNING id", (membre_id, chantier_id))
         if not cur.fetchone():
             raise Abort("Membre introuvable", 404)
@@ -1539,7 +1576,16 @@ def add_tache(chantier_id):
     equipe_id = d.get("equipe_id")
     photos = clean_photos(d.get("photos") or [], maxi=10)
     with tx() as cur:
-        require_chantier_chef(cur, chantier_id)
+        ch, role = require_chantier_member(cur, chantier_id)
+        if role not in ("chef", "co_chef"):
+            # Le responsable d'équipe peut ajouter des étapes à sa propre équipe.
+            if role != "responsable":
+                raise Abort("Action réservée au chef ou au co-chef d'équipe", 403)
+            cur.execute("SELECT equipe_id FROM chantier_membres WHERE chantier_id = %s AND user_id = %s AND statut = 'actif'",
+                        (chantier_id, g.user_id))
+            m = cur.fetchone()
+            if not m or not m["equipe_id"] or equipe_id != m["equipe_id"]:
+                raise Abort("Un responsable ne peut ajouter que des étapes à son équipe", 403)
         if equipe_id is not None:
             cur.execute("SELECT id FROM equipes_chantier WHERE id = %s AND chantier_id = %s", (equipe_id, chantier_id))
             if not cur.fetchone():
@@ -1563,7 +1609,7 @@ def update_tache(tache_id):
         t = cur.fetchone()
         if not t:
             raise Abort("Étape introuvable", 404)
-        require_chantier_chef(cur, t["chantier_id"])
+        require_chantier_gestion(cur, t["chantier_id"])
         sets, vals = [], []
         if "nom" in d:
             nom = str(d["nom"]).strip()
@@ -1600,7 +1646,7 @@ def delete_tache(tache_id):
         t = cur.fetchone()
         if not t:
             raise Abort("Étape introuvable", 404)
-        require_chantier_chef(cur, t["chantier_id"])
+        require_chantier_gestion(cur, t["chantier_id"])
         cur.execute("DELETE FROM taches_chantier WHERE id = %s", (tache_id,))
         return ok()
 
@@ -1617,7 +1663,7 @@ def toggle_tache(tache_id):
         ch, role = require_chantier_member(cur, t["chantier_id"])
         if ch["statut"] == "cloture":
             raise Abort("Ce chantier est clôturé", 409)
-        if role != "chef" and t["equipe_id"] is not None:
+        if role not in ("chef", "co_chef") and t["equipe_id"] is not None:
             cur.execute("SELECT equipe_id FROM chantier_membres WHERE chantier_id = %s AND user_id = %s AND statut = 'actif'",
                         (t["chantier_id"], g.user_id))
             m = cur.fetchone()

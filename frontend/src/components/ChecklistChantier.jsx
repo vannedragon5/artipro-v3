@@ -115,7 +115,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
         setEtapeEquipeId((prev) => prev || String(d.equipes[0].id));
         setInvEquipeId((prev) => prev || String(d.equipes[0].id));
       }
-      if (d.mon_role !== 'chef' && d.mon_equipe_id) {
+      if (!['chef', 'co_chef'].includes(d.mon_role) && d.mon_equipe_id) {
         setEquipeFiltre((prev) => (prev === '' ? String(d.mon_equipe_id) : prev));
       }
     } catch (e) {
@@ -127,6 +127,13 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
   useEffect(() => { charger(); }, [charger]);
 
   const estChef = detail?.mon_role === 'chef';
+  const estCoChef = detail?.mon_role === 'co_chef';
+  // Gestion (étapes, membres, invitations, planning) : chef ou co-chef.
+  const estGestion = estChef || estCoChef;
+  const estResponsable = detail?.mon_role === 'responsable';
+  const peutGererEtapes = estGestion || estResponsable;
+  const roleChantierLabel = (r) =>
+    r === 'co_chef' ? "Co-chef d'équipe" : r === 'responsable' ? "Responsable d'équipe" : 'Technicien';
   const estCloture = detail?.statut === 'cloture';
   const v = vocabTerrain(detail ? { type_metier: detail.type_metier, role_personnalise: detail.chef_role_personnalise || user?.role_personnalise } : user);
 
@@ -159,6 +166,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
       setEtapeDesc('');
       setEtapePhotos([]);
       setShowAddEtape(false);
+      if (!etapeEquipeId) setEquipeFiltre('general');
       await charger();
       notifier('Étape ajoutée à la checklist');
     } catch (e2) {
@@ -225,6 +233,16 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
       setErr(msg(e2));
     }
     setBusy(false);
+  };
+
+  const changerRoleMembre = async (membreId, role) => {
+    try {
+      await post(`/api/chantiers/${detail.id}/membres/${membreId}`, { role_chantier: role }, 'PUT');
+      await charger();
+      notifier(`Rôle mis à jour : ${roleChantierLabel(role)}`);
+    } catch (e) {
+      setErr(msg(e));
+    }
   };
 
   const changerEquipeMembre = async (membreId, equipeId) => {
@@ -362,7 +380,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
 
   const sauverMarge = async (e) => {
     e.preventDefault();
-    if (!estChef || busy) return;
+    if (!estGestion || busy) return;
     setBusy(true);
     setErr('');
     try {
@@ -548,7 +566,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
         {err && <p className="text-sm text-red-600 font-medium bg-red-50 px-3 py-2 rounded-xl">{err}</p>}
 
         {/* Bannière action chef si préparation ou partage */}
-        {estChef && detail.statut === 'en_preparation' && (
+        {estGestion && detail.statut === 'en_preparation' && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
               <p className="font-bold text-amber-950 text-sm">Chantier en préparation</p>
@@ -598,7 +616,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
               </div>
             )}
 
-            {estChef && !estCloture && (
+            {peutGererEtapes && !estCloture && (
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowAddEtape(!showAddEtape)}
@@ -615,14 +633,16 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
               </div>
             )}
 
-            {showAddEtape && estChef && (
+            {showAddEtape && peutGererEtapes && (
               <form onSubmit={ajouterEtape} className="bg-white border border-blue-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-blue-800">Définir une étape de travail</p>
             <input className={inp} placeholder={`Nom de l'étape (ex : ${v.exempleEtape})`} value={nouvelleEtape} onChange={(e) => setNouvelleEtape(e.target.value)} required />
                 <div className="grid grid-cols-2 gap-2">
                   <select className={inp} value={etapeEquipeId} onChange={(e) => setEtapeEquipeId(e.target.value)}>
-                    <option value="">Toutes équipes</option>
-                    {equipes.map((eq) => <option key={eq.id} value={eq.id}>{eq.nom}</option>)}
+                    {estGestion && <option value="">Général (aucune équipe)</option>}
+                    {equipes
+                      .filter((eq) => estGestion || (estResponsable && eq.id === detail.mon_equipe_id))
+                      .map((eq) => <option key={eq.id} value={eq.id}>{eq.nom}</option>)}
                   </select>
                   <select className={inp} value={etapePriorite} onChange={(e) => setEtapePriorite(e.target.value)}>
                     <option value="normale">Priorité normale</option>
@@ -663,7 +683,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
               {tachesAffichees.map((t) => {
                 const photosTache = listePhotos(t.photos && t.photos.length ? t.photos : (t.photo_url ? [t.photo_url] : []));
                 // Seule l'équipe concernée (ou le chef) peut valider/décocher une étape.
-                const bloque = !estChef && t.equipe_id && detail.mon_equipe_id && detail.mon_equipe_id !== t.equipe_id;
+                const bloque = !estGestion && t.equipe_id && detail.mon_equipe_id && detail.mon_equipe_id !== t.equipe_id;
                 return (
                 <div key={t.id} className={`bg-white border rounded-2xl p-3.5 transition-colors ${t.est_coche ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'}`}>
                   <div className="flex items-start gap-3">
@@ -731,7 +751,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                           <Camera size={16} />
                         </button>
                       )}
-                      {estChef && !estCloture && (
+                      {estGestion && !estCloture && (
                         <button
                           onClick={() => supprimerEtape(t.id)}
                           className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
@@ -864,20 +884,24 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
         {/* ONGLET 3 : ÉQUIPES & INVITATIONS */}
         {onglet === 'equipes' && (
           <div className="space-y-4">
-            {estChef && !estCloture && (
+            {(estGestion || estChef) && !estCloture && (
               <div className="flex gap-2">
-                <button
-                  onClick={() => setShowInvite(!showInvite)}
-                  className="flex-1 bg-blue-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl inline-flex items-center justify-center gap-1.5"
-                >
-                  <UserPlus size={15} /> Inviter un travailleur
-                </button>
-                <button
-                  onClick={() => setShowAddEquipe(!showAddEquipe)}
-                  className="bg-white border border-gray-300 text-gray-800 font-bold text-xs py-2.5 px-3 rounded-xl inline-flex items-center justify-center gap-1.5"
-                >
-                  <Plus size={15} /> Créer une équipe
-                </button>
+                {estGestion && (
+                  <button
+                    onClick={() => setShowInvite(!showInvite)}
+                    className="flex-1 bg-blue-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl inline-flex items-center justify-center gap-1.5"
+                  >
+                    <UserPlus size={15} /> Inviter un travailleur
+                  </button>
+                )}
+                {estChef && (
+                  <button
+                    onClick={() => setShowAddEquipe(!showAddEquipe)}
+                    className="bg-white border border-gray-300 text-gray-800 font-bold text-xs py-2.5 px-3 rounded-xl inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Plus size={15} /> Créer une équipe
+                  </button>
+                )}
               </div>
             )}
 
@@ -890,7 +914,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
               </form>
             )}
 
-            {showInvite && estChef && (
+            {showInvite && estGestion && (
               <form onSubmit={(e) => inviter(e, false)} className="bg-white border border-blue-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-blue-800">Inviter un technicien / travailleur</p>
                 <input className={inp} placeholder="Nom du technicien (facultatif)" value={invNom} onChange={(e) => setInvNom(e.target.value)} />
@@ -902,7 +926,8 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                   </select>
                   <select className={inp} value={invRole} onChange={(e) => setInvRole(e.target.value)}>
                     <option value="technicien">Technicien</option>
-                    <option value="chef">Co-chef d'équipe</option>
+                    <option value="responsable">Responsable d'équipe</option>
+                    <option value="co_chef">Co-chef d'équipe</option>
                   </select>
                 </div>
                 {detail.statut === 'en_preparation' && (
@@ -987,7 +1012,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                     <p className="font-semibold text-gray-900">{eq.duree_reelle_jours != null ? `${eq.duree_reelle_jours} jour(s)` : '—'}</p>
                   </div>
                 </div>
-                {estChef && !estCloture && (
+                {estGestion && !estCloture && (
                   <button type="button" onClick={() => ouvrirEditionPlanningEquipe(eq)} className="text-xs font-bold text-blue-700">
                     Définir / modifier la durée prévue
                   </button>
@@ -1002,11 +1027,11 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                         <div className="min-w-0">
                           <p className="text-sm font-bold text-gray-900 truncate">{m.nom || 'Invité'}</p>
                           <p className="text-[11px] text-gray-500">
-                            {m.role_chantier === 'chef' ? 'Co-chef' : 'Technicien'} · {m.statut === 'actif' ? 'Actif' : 'Invitation en attente'}
+                            {roleChantierLabel(m.role_chantier)} · {m.statut === 'actif' ? 'Actif' : 'Invitation en attente'}
                             {m.telephone ? ` · ${m.telephone}` : ''}
                           </p>
                         </div>
-                        {estChef && (
+                        {estGestion && (
                           <div className="flex items-center gap-1 shrink-0">
                             {m.statut === 'invite' && m.invite_token && (
                               <button
@@ -1039,7 +1064,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                       <p className="text-sm font-bold text-gray-900 truncate">{m.nom}</p>
                       <p className="text-[11px] text-gray-500">{m.statut === 'actif' ? 'Actif' : 'En attente'}</p>
                     </div>
-                    {estChef && equipes.length > 0 && (
+                    {estGestion && equipes.length > 0 && (
                       <select
                         className="border border-gray-300 rounded-lg text-xs px-2 py-1 bg-white"
                         defaultValue=""
@@ -1047,6 +1072,17 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                       >
                         <option value="">Assigner équipe...</option>
                         {equipes.map((eq) => <option key={eq.id} value={eq.id}>{eq.nom}</option>)}
+                      </select>
+                    )}
+                    {estGestion && (
+                      <select
+                        className="border border-gray-300 rounded-lg text-xs px-2 py-1 bg-white"
+                        value={m.role_chantier}
+                        onChange={(e) => changerRoleMembre(m.id, e.target.value)}
+                      >
+                        <option value="technicien">Technicien</option>
+                        <option value="responsable">Responsable d'équipe</option>
+                        <option value="co_chef">Co-chef d'équipe</option>
                       </select>
                     )}
                   </div>
@@ -1102,7 +1138,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                 </div>
               </div>
 
-              {estChef && !estCloture && (
+              {estGestion && !estCloture && (
                 <form onSubmit={sauverMarge} className="flex items-end gap-2 pt-1">
                   <label className="flex-1">
                     <span className="block text-[11px] font-bold text-gray-600 mb-1">Marge imprévus (jours calendrier)</span>
@@ -1144,7 +1180,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                         <p className="font-semibold text-gray-900">{eq.duree_reelle_jours != null ? `${eq.duree_reelle_jours} jour(s)` : '—'}</p>
                       </div>
                     </div>
-                    {estChef && !estCloture && (
+                    {estGestion && !estCloture && (
                       <button type="button" onClick={() => ouvrirEditionPlanningEquipe(eq)} className="text-xs font-bold text-blue-700">
                         Définir / modifier la durée prévue
                       </button>
@@ -1181,7 +1217,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
         {/* ONGLET 5 : DEVIS & FACTURES RATTACHÉS */}
         {onglet === 'docs' && (
           <div className="space-y-4">
-            {estChef && (
+            {estGestion && (
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => onOpenDevis && onOpenDevis(detail.id)}

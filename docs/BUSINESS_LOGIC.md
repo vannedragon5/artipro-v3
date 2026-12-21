@@ -60,7 +60,25 @@ Table `chantier_membres` : une ligne par invitation/membre.
 - `statut` : `en_preparation` → `en_cours` (lancement) → `cloture`.
 - `share_code` généré à la création (12 caractères) ; le partage public (`est_public`) expose une vue en lecture seule via `/api/public/chantiers/<code>`.
 - Structure hiérarchique : chantier → équipes (`equipes_chantier`) → tâches (`taches_chantier`) et membres (`chantier_membres`).
-- Accès contrôlé par `require_chantier_member` / `require_chantier_chef` : le chef peut tout modifier, un membre peut cocher des tâches et publier des signalements.
+- Accès contrôlé par `require_chantier_member` / `require_chantier_chef` / `require_chantier_gestion` (v12).
+
+### Rôles sur un chantier (v12)
+
+Le chef n'est pas stocké dans `chantier_membres` : c'est `chantiers.artisan_id`.
+Les autres rôles sont dans `chantier_membres.role_chantier` (`co_chef`, `responsable`, `technicien`).
+
+| Action | Chef chantier | Co-chef d'équipe | Responsable d'équipe | Technicien |
+|---|---|---|---|---|
+| Voir le chantier / signalements | ✅ | ✅ | ✅ | ✅ |
+| Créer / supprimer une équipe | ✅ | ❌ | ❌ | ❌ |
+| Modifier une équipe (nom, planning) | ✅ | ✅ | ❌ | ❌ |
+| Ajouter / modifier / supprimer une étape | ✅ | ✅ (générale ou équipe) | ✅ (sa propre équipe) | ❌ |
+| Cocher / décocher une étape | ✅ (toutes) | ✅ (toutes) | ✅ (sa propre équipe) | ✅ (sa propre équipe) |
+| Inviter / gérer les membres | ✅ | ✅ | ❌ | ❌ |
+| Lancer le chantier | ✅ | ✅ | ❌ | ❌ |
+| Partager publiquement / clôturer | ✅ | ❌ | ❌ | ❌ |
+
+Le co-chef ne peut ni créer ni supprimer une équipe (règle demandée) ; le chef du chantier ne peut pas être retiré par un co-chef. Un responsable d'équipe doit toujours être rattaché à une équipe.
 
 ## 4. Planning et respect des délais (v8)
 

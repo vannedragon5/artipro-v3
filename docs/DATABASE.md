@@ -103,6 +103,7 @@ actualites N─1 chantiers (optionnel)
 | `migrate_v9_veille_ia.sql` | Veille IA : `source_nom`, `source_url`, `est_ia`. |
 | `migrate_v10_veille_brouillons.sql` | Brouillons : `statut`, `tags` + index. |
 | `migrate_v11_avatars.sql` | `users.photo_url` (photo de profil) et `users.logo_url` (logo d'entreprise imprimé sur les documents). |
+| `migrate_v12_roles_equipe.sql` | `chantier_membres.role_chantier` normalisé en `co_chef` / `responsable` / `technicien` (contrainte CHECK mise à jour). |
 
 Autres scripts historiques à la racine de `database/` : `seed_v3.sql` (données de démo), `fix_tables.sql`, `taches.sql`, `demandes.sql`, `quincaillerie.sql`, `commandes_fournisseurs.sql` (bases de travail/ajouts manuels).
 

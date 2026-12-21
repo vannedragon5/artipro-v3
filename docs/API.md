@@ -64,12 +64,12 @@ Légende des droits : **Public** = sans token · **Connecté** = token requis ·
 | POST | `/api/chantiers/<id>/equipes` | Chef | Ajoute une équipe (nom, spécialité, durée prévue jours/mois, tâches). |
 | PUT | `/api/equipes/<id>` | Chef | Modifie l'équipe (nom, spécialité, durée prévue, date de début prévue). |
 | DELETE | `/api/equipes/<id>` | Chef | Supprime une équipe. |
-| POST | `/api/chantiers/<id>/inviter` | Chef | Invite un membre (nom/téléphone ou lien) et renvoie le `invite_token`. |
+| POST | `/api/chantiers/<id>/inviter` | Chef ou co-chef | Invite un membre (nom/téléphone ou lien) avec un rôle (`technicien`, `responsable`, `co_chef`) et renvoie le `invite_token`. |
 | GET | `/api/invitations/mes-invitations` | Connecté | Invitations en attente pour mon téléphone. |
 | GET | `/api/invitations/<token>` | Public | Aperçu de l'invitation (chantier, chef, rôle). |
 | POST | `/api/invitations/<token>/accepter` | Connecté | Accepte l'invitation. **403** si déjà liée à un autre compte. |
-| PUT | `/api/chantiers/<id>/membres/<mid>` | Chef | Modifie le rôle/équipe d'un membre. |
-| DELETE | `/api/chantiers/<id>/membres/<mid>` | Chef | Retire un membre. |
+| PUT | `/api/chantiers/<id>/membres/<mid>` | Chef ou co-chef | Modifie le rôle (`technicien`, `responsable`, `co_chef`) et/ou l'équipe d'un membre. |
+| DELETE | `/api/chantiers/<id>/membres/<mid>` | Chef ou co-chef | Retire un membre (jamais le chef du chantier). |
 
 ## Tâches (checklist terrain)
 
