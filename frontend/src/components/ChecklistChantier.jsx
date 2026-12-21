@@ -475,7 +475,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
     );
   }
 
-  const pct = estCloture ? 100 : detail.pourcentage;
+  const pct = estCloture ? 100 : Math.min(99, detail.pourcentage);
   const equipes = detail.equipes || [];
   // Une seule équipe à la fois : on choisit d'abord l'équipe, puis on voit ses étapes.
   const tachesAffichees = [];

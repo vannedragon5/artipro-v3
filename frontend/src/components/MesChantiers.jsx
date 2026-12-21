@@ -313,7 +313,10 @@ export default function MesChantiers({ artisanId, user, onSelectChantier }) {
             cloture: [vc.termine, 'bg-emerald-100 text-emerald-800'],
           };
           const [sLabel, sCls] = statutsBadge[c.statut] || [c.statut, 'bg-gray-100 text-gray-700'];
-          const pct = c.statut === 'cloture' ? 100 : Number(c.pourcentage) || 0;
+          // 100 % réservé à un chantier clôturé : toutes les étapes faites ne
+          // suffisent pas, le chef doit valider la livraison.
+          const aCloturer = c.statut !== 'cloture' && Number(c.total_taches) > 0 && Number(c.taches_faites) >= Number(c.total_taches);
+          const pct = c.statut === 'cloture' ? 100 : Math.min(99, Number(c.pourcentage) || 0);
           return (
             <div
               key={c.id}
@@ -335,6 +338,11 @@ export default function MesChantiers({ artisanId, user, onSelectChantier }) {
                     {Number(c.nb_problemes) > 0 && (
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 inline-flex items-center gap-1">
                         <Alert size={10} /> {c.nb_problemes} alerte(s)
+                      </span>
+                    )}
+                    {aCloturer && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                        À clôturer
                       </span>
                     )}
                   </div>
