@@ -76,9 +76,9 @@ Légende des droits : **Public** = sans token · **Connecté** = token requis ·
 | Méthode | Chemin | Droits | Description |
 |---|---|---|---|
 | GET | `/api/chantiers/<id>/taches` | Connecté | Liste des tâches du chantier. |
-| POST | `/api/chantiers/<id>/taches` | Chef | Ajoute une tâche (équipe, priorité, description). |
-| PUT | `/api/taches/<id>` | Chef | Modifie nom, description, équipe, priorité, ordre. |
-| DELETE | `/api/taches/<id>` | Chef | Supprime une tâche. |
+| POST | `/api/chantiers/<id>/taches` | Chef, co-chef ou responsable (son équipe) | Ajoute une tâche (équipe, priorité, description). |
+| PUT | `/api/taches/<id>` | Chef ou co-chef | Modifie nom, description, équipe, priorité, ordre. |
+| DELETE | `/api/taches/<id>` | Chef ou co-chef | Supprime une tâche. |
 | PUT | `/api/taches/<id>/toggle` | Connecté membre | Coche/décoche avec `note_terrain` et `photos` (enregistre auteur + date). |
 
 ## Signalements terrain

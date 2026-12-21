@@ -135,6 +135,41 @@ def run():
     assert len(ext["auteur"]["certifications"]) == 1
     assert "actualites" not in ext and "actualites" not in ext["auteur"]
 
+    # Régression : un responsable peut ajouter une étape à SA équipe, même si elle
+    # n'est pas la première du chantier (le formulaire pré-sélectionnait la 1re).
+    r_eq2 = client.post(f"/api/chantiers/{cid}/equipes", json={"nom": "Équipe Charpente Test"}, headers=hdr)
+    assert r_eq2.status_code == 201, r_eq2.get_json()
+    eq2_id = r_eq2.get_json()["data"]["id"]
+    detail = client.get(f"/api/chantiers/{cid}", headers=hdr).get_json()["data"]
+    eq1_id = detail["equipes"][0]["id"]
+    assert eq1_id != eq2_id
+
+    r_resp = client.post("/api/auth/register", json={
+        "role": "technicien", "nom": "Responsable Test Isolé", "telephone": "22991000077",
+        "mot_de_passe": "secret123", "type_metier": "maconnerie",
+    })
+    assert r_resp.status_code == 201, r_resp.get_json()
+    r_inv = client.post(f"/api/chantiers/{cid}/inviter", json={
+        "telephone": "22991000077", "equipe_id": eq2_id, "role_chantier": "responsable",
+    }, headers=hdr)
+    assert r_inv.status_code == 201, r_inv.get_json()
+    assert r_inv.get_json()["data"]["role_chantier"] == "responsable", r_inv.get_json()
+    r_login_resp = client.post("/api/auth/login", json={
+        "telephone": "22991000077", "mot_de_passe": "secret123",
+    })
+    assert r_login_resp.status_code == 200, r_login_resp.get_json()
+    resp_hdr = {"Authorization": f"Bearer {r_login_resp.get_json()['data']['token']}"}
+
+    r_bad = client.post(f"/api/chantiers/{cid}/taches", json={
+        "nom": "Étape sur la mauvaise équipe", "equipe_id": eq1_id,
+    }, headers=resp_hdr)
+    assert r_bad.status_code == 403 and "son équipe" in r_bad.get_json()["message"], r_bad.get_json()
+
+    r_ok = client.post(f"/api/chantiers/{cid}/taches", json={
+        "nom": "Étape sur sa propre équipe", "equipe_id": eq2_id,
+    }, headers=resp_hdr)
+    assert r_ok.status_code == 201 and r_ok.get_json()["data"]["equipe_id"] == eq2_id, r_ok.get_json()
+
     reset_test_db()
     print("TESTS SUR artipro_test PASSÉS (production artipro_v3 intacte) !")
 

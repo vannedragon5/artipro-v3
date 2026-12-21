@@ -1595,8 +1595,14 @@ def add_tache(chantier_id):
             cur.execute("SELECT equipe_id FROM chantier_membres WHERE chantier_id = %s AND user_id = %s AND statut = 'actif'",
                         (chantier_id, g.user_id))
             m = cur.fetchone()
-            if not m or not m["equipe_id"] or equipe_id != m["equipe_id"]:
-                raise Abort("Un responsable ne peut ajouter que des étapes à son équipe", 403)
+            if not m or not m["equipe_id"]:
+                raise Abort("Tu n'es rattaché à aucune équipe sur ce chantier. Demande au chef de t'assigner une équipe.", 403)
+            if equipe_id != m["equipe_id"]:
+                cur.execute("SELECT nom FROM equipes_chantier WHERE id = %s", (m["equipe_id"],))
+                eq = cur.fetchone()
+                raise Abort(
+                    f"Un responsable ne peut ajouter que des étapes à son équipe ({eq['nom'] if eq else 'inconnue'})",
+                    403)
         if equipe_id is not None:
             cur.execute("SELECT id FROM equipes_chantier WHERE id = %s AND chantier_id = %s", (equipe_id, chantier_id))
             if not cur.fetchone():

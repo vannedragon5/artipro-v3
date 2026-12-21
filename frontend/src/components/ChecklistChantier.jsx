@@ -112,8 +112,14 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
       setClotureTitre((prev) => prev || `Réalisation : ${d.titre}`);
       setClotureDesc((prev) => prev || d.description || '');
       if (d.equipes && d.equipes.length > 0) {
-        setEtapeEquipeId((prev) => prev || String(d.equipes[0].id));
         setInvEquipeId((prev) => prev || String(d.equipes[0].id));
+      }
+      // Un responsable ne peut ajouter d'étapes qu'à sa propre équipe : il faut
+      // pré-sélectionner la sienne, pas la première équipe du chantier.
+      if (d.mon_role === 'responsable' && d.mon_equipe_id) {
+        setEtapeEquipeId(String(d.mon_equipe_id));
+      } else if (d.equipes && d.equipes.length > 0) {
+        setEtapeEquipeId((prev) => prev || String(d.equipes[0].id));
       }
       if (!['chef', 'co_chef'].includes(d.mon_role) && d.mon_equipe_id) {
         setEquipeFiltre((prev) => (prev === '' ? String(d.mon_equipe_id) : prev));
@@ -152,13 +158,17 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
   const ajouterEtape = async (e) => {
     e.preventDefault();
     if (!nouvelleEtape.trim() || busy) return;
+    if (estResponsable && !detail.mon_equipe_id) {
+      return setErr("Tu n'es rattaché à aucune équipe sur ce chantier. Demande au chef de t'assigner une équipe.");
+    }
     setBusy(true);
     setErr('');
     try {
       await post(`/api/chantiers/${detail.id}/taches`, {
         nom: nouvelleEtape.trim(),
         description: etapeDesc.trim() || null,
-        equipe_id: etapeEquipeId ? Number(etapeEquipeId) : null,
+        // Sécurité doublée côté client : un responsable ne cible jamais une autre équipe.
+        equipe_id: estResponsable ? detail.mon_equipe_id : (etapeEquipeId ? Number(etapeEquipeId) : null),
         priorite: etapePriorite,
         photos: etapePhotos,
       });
@@ -604,7 +614,12 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
               {equipes.map((eq) => (
                 <button
                   key={eq.id}
-                  onClick={() => { setEquipeFiltre(String(eq.id)); setEtapeEquipeId(String(eq.id)); }}
+                  onClick={() => {
+                    setEquipeFiltre(String(eq.id));
+                    // Un responsable garde son équipe dans le formulaire d'étape, même
+                    // s'il consulte la checklist d'une autre équipe.
+                    if (!estResponsable) setEtapeEquipeId(String(eq.id));
+                  }}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
                     String(equipeFiltre) === String(eq.id)
                       ? 'bg-blue-700 text-white'
