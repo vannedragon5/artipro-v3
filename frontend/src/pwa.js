@@ -19,8 +19,19 @@ export function initPWA() {
   });
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    window.addEventListener('load', async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        // Cherche immédiatement une nouvelle version (sw.js changé à chaque déploiement).
+        reg.update().catch(() => {});
+        // Quand le nouveau service worker prend le contrôle, on recharge une
+        // seule fois pour servir la nouvelle version (pas au premier passage).
+        let dejaControle = Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!dejaControle) { dejaControle = true; return; }
+          window.location.reload();
+        });
+      } catch { /* PWA indisponible : l'app marche quand même */ }
     });
   }
 }

@@ -528,11 +528,16 @@ def planning_chantier(ch, equipes, now=None):
     fin_equipes = max(fins_prevues) if fins_prevues else None
     fin_prevue = (fin_equipes + timedelta(days=marge)) if fin_equipes else None
 
+    # Un chantier n'est « terminé » que lorsqu'il est clôturé par le chef :
+    # la fin d'une équipe (même la seule) ne suffit jamais à clore le chantier.
+    cloture = bool(ch.get("date_cloture")) or ch.get("statut") == "cloture"
     fins_reelles = []
     for e in equipes:
         if e.get("termine") and e.get("date_fin_reelle"):
             fins_reelles.append(parse_iso_dt(e.get("date_fin_reelle")))
-    fin_reelle = max(fins_reelles) if (fins_reelles and all(e.get("termine") for e in equipes if int(e.get("total_taches") or 0) > 0)) else None
+    toutes_equipes_finies = fins_reelles and all(
+        e.get("termine") for e in equipes if int(e.get("total_taches") or 0) > 0)
+    fin_reelle = max(fins_reelles) if (cloture and toutes_equipes_finies) else None
     ref_fin = fin_reelle or now
     statut = "non_planifie"
     ecart_jours = None
@@ -1220,6 +1225,8 @@ def charger_chantier_detail(cur, ch, mon_role, uid=None, vid=None):
         "total_taches": tot_all,
         "taches_faites": done_all,
         "pourcentage": round(done_all * 100 / tot_all) if tot_all else 0,
+        # Toutes les étapes faites mais chantier pas encore clôturé par le chef.
+        "a_cloturer": bool(tot_all and done_all == tot_all and ch.get("statut") != "cloture"),
         "equipes": equipes,
         "membres": membres,
         "membres_sans_equipe": m_sans,

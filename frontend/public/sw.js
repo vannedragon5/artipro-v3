@@ -1,4 +1,4 @@
-const CACHE_NAME = 'artipro-pwa-v19';
+const CACHE_NAME = 'artipro-pwa-v20';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

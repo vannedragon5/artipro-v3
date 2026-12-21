@@ -528,6 +528,12 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
             <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
               <div className={`h-2 rounded-full transition-all duration-300 ${estCloture ? 'bg-emerald-400' : 'bg-amber-400'}`} style={{ width: `${pct}%` }} />
             </div>
+            {detail.a_cloturer && (
+              <div className="flex items-center justify-between text-[11px] text-slate-300 pt-0.5">
+                <span>Toutes les étapes sont faites.</span>
+                <span className="font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">À clôturer par le chef</span>
+              </div>
+            )}
             {detail.planning?.date_fin_prevue && (
               <div className="flex items-center justify-between text-[11px] text-slate-300 pt-0.5">
                 <span>Livraison prévue : <span className="font-semibold text-white">{fmtDate(detail.planning.date_fin_prevue)}</span>{detail.planning.marge_imprevu_jours ? ` (dont ${detail.planning.marge_imprevu_jours}j imprévus)` : ''}</span>
