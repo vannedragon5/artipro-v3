@@ -93,6 +93,7 @@ Data :
 - `priorite` : normale, haute, basse… ; `ordre` pour l'affichage.
 - `PUT /api/taches/<id>/toggle` : coche/décoche, enregistre `est_coche`, `complete_par`, `complete_at`, `note_terrain`, `photos`.
 - Une fois cochée, la tâche conserve l'auteur et l'horodatage affichés dans la checklist et le journal.
+- **Affichage par équipe** : on choisit d'abord une équipe (ou « Général » pour les étapes sans équipe) ; seules ses étapes s'affichent, on peut les cocher **et les décocher**. Un membre non-chef ne peut pas cocher/décocher les étapes d'une autre équipe (bouton bloqué, et refus `403` côté serveur).
 
 ## 6. Signalements
 

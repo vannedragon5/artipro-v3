@@ -45,7 +45,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [onglet, setOnglet] = useState('checklists');
-  const [equipeFiltre, setEquipeFiltre] = useState('toutes');
+  const [equipeFiltre, setEquipeFiltre] = useState('');
   const [err, setErr] = useState('');
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
@@ -116,7 +116,7 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
         setInvEquipeId((prev) => prev || String(d.equipes[0].id));
       }
       if (d.mon_role !== 'chef' && d.mon_equipe_id) {
-        setEquipeFiltre((prev) => (prev === 'toutes' ? String(d.mon_equipe_id) : prev));
+        setEquipeFiltre((prev) => (prev === '' ? String(d.mon_equipe_id) : prev));
       }
     } catch (e) {
       setErr(msg(e));
@@ -447,14 +447,16 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
 
   const pct = estCloture ? 100 : detail.pourcentage;
   const equipes = detail.equipes || [];
+  // Une seule équipe à la fois : on choisit d'abord l'équipe, puis on voit ses étapes.
   const tachesAffichees = [];
-  equipes.forEach((eq) => {
-    if (equipeFiltre === 'toutes' || String(equipeFiltre) === String(eq.id)) {
-      eq.taches.forEach((t) => tachesAffichees.push({ ...t, equipe_nom: eq.nom }));
-    }
-  });
-  if (equipeFiltre === 'toutes') {
+  if (equipeFiltre === 'general') {
     (detail.taches_sans_equipe || []).forEach((t) => tachesAffichees.push({ ...t, equipe_nom: 'Général' }));
+  } else if (equipeFiltre) {
+    equipes.forEach((eq) => {
+      if (String(equipeFiltre) === String(eq.id)) {
+        eq.taches.forEach((t) => tachesAffichees.push({ ...t, equipe_nom: eq.nom }));
+      }
+    });
   }
 
   const inp = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-600';
@@ -563,18 +565,10 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
           <div className="space-y-3">
             {/* Sélecteur d'équipe */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-              <button
-                onClick={() => setEquipeFiltre('toutes')}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
-                  equipeFiltre === 'toutes' ? 'bg-slate-900 text-white' : 'bg-white border border-gray-200 text-gray-700'
-                }`}
-              >
-                Toutes ({detail.total_taches})
-              </button>
               {equipes.map((eq) => (
                 <button
                   key={eq.id}
-                  onClick={() => setEquipeFiltre(String(eq.id))}
+                  onClick={() => { setEquipeFiltre(String(eq.id)); setEtapeEquipeId(String(eq.id)); }}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
                     String(equipeFiltre) === String(eq.id)
                       ? 'bg-blue-700 text-white'
@@ -586,7 +580,23 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                   {eq.nom} · {eq.pourcentage}%
                 </button>
               ))}
+              {(detail.taches_sans_equipe || []).length > 0 && (
+                <button
+                  onClick={() => setEquipeFiltre('general')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+                    equipeFiltre === 'general' ? 'bg-slate-900 text-white' : 'bg-white border border-gray-200 text-gray-700'
+                  }`}
+                >
+                  Général ({(detail.taches_sans_equipe || []).length})
+                </button>
+              )}
             </div>
+
+            {!equipeFiltre && (
+              <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center text-sm text-gray-500">
+                Choisis d'abord une équipe ci-dessus pour voir ses étapes.
+              </div>
+            )}
 
             {estChef && !estCloture && (
               <div className="flex gap-2">
@@ -643,23 +653,27 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
               </form>
             )}
 
-            {!tachesAffichees.length && (
+            {equipeFiltre && !tachesAffichees.length && (
               <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center text-sm text-gray-500">
-                Aucune étape définie pour cette sélection.
+                Aucune étape dans cette équipe pour le moment.
               </div>
             )}
 
             <div className="space-y-2">
               {tachesAffichees.map((t) => {
                 const photosTache = listePhotos(t.photos && t.photos.length ? t.photos : (t.photo_url ? [t.photo_url] : []));
+                // Seule l'équipe concernée (ou le chef) peut valider/décocher une étape.
+                const bloque = !estChef && t.equipe_id && detail.mon_equipe_id && detail.mon_equipe_id !== t.equipe_id;
                 return (
                 <div key={t.id} className={`bg-white border rounded-2xl p-3.5 transition-colors ${t.est_coche ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'}`}>
                   <div className="flex items-start gap-3">
                     <button
                       type="button"
-                      disabled={estCloture}
+                      disabled={estCloture || bloque}
                       onClick={() => toggleTache(t)}
+                      title={bloque ? "Cette étape appartient à la checklist d'une autre équipe" : undefined}
                       className={`mt-0.5 w-7 h-7 shrink-0 rounded-lg border-2 flex items-center justify-center transition-colors ${
+                        bloque ? 'opacity-40 cursor-not-allowed border-gray-200 bg-gray-50' :
                         t.est_coche
                           ? 'bg-emerald-600 border-emerald-600 text-white'
                           : 'border-gray-300 bg-white active:border-blue-600'
