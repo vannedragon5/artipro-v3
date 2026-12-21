@@ -1048,6 +1048,16 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                                 <Copy size={14} />
                               </button>
                             )}
+                            <select
+                              className="border border-gray-300 rounded-lg text-xs px-1.5 py-1 bg-white"
+                              value={m.role_chantier}
+                              onChange={(e) => changerRoleMembre(m.id, e.target.value)}
+                              aria-label="Rôle du participant"
+                            >
+                              <option value="technicien">Technicien</option>
+                              <option value="responsable">Responsable</option>
+                              <option value="co_chef">Co-chef</option>
+                            </select>
                             <button onClick={() => retirerMembre(m.id)} className="p-1.5 text-red-500" aria-label="Retirer">
                               <Trash size={14} />
                             </button>
