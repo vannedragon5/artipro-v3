@@ -739,7 +739,7 @@ def feed():
                       p.chantier_id, p.verrouille,
                       u.nom AS artisan_nom, u.nom AS auteur_nom, u.type_metier AS auteur_metier,
                       u.role_personnalise AS auteur_role_personnalise, u.est_privilegie AS auteur_privilegie,
-                      u.est_verifie AS auteur_verifie, p.type_metier,
+                      u.est_verifie AS auteur_verifie, u.photo_url AS auteur_photo, p.type_metier,
                       'portfolio' AS source,
                       ((SELECT COUNT(*) FROM portfolio_votes v WHERE v.portfolio_id = p.id AND v.valeur = 1)
                        + (SELECT COUNT(*) FROM portfolio_votes_publics vp WHERE vp.portfolio_id = p.id AND vp.valeur = 1)) AS aime,
