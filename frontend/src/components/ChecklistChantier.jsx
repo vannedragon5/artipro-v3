@@ -393,6 +393,18 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
     setBusy(false);
   };
 
+  const supprimerEquipe = async (eq) => {
+    if (!window.confirm(`Supprimer l'équipe « ${eq.nom} » ?\n\nSes étapes seront conservées dans « Général » et ses membres deviendront sans équipe.`)) return;
+    try {
+      await appel(`/api/equipes/${eq.id}`, { method: 'DELETE' });
+      if (String(equipeFiltre) === String(eq.id)) setEquipeFiltre('');
+      await charger();
+      notifier(`Équipe « ${eq.nom} » supprimée`);
+    } catch (e) {
+      setErr(msg(e));
+    }
+  };
+
   const ouvrirEditionPlanningEquipe = (eq) => {
     setEditEquipePlan({
       id: eq.id,
@@ -992,12 +1004,24 @@ export default function ChecklistChantier({ chantier, user, onBack, onOpenDevis,
                     </div>
                     <p className="text-xs text-gray-500">{eq.specialite || 'Équipe chantier'} · {eq.taches_faites}/{eq.total_taches} étapes ({eq.pourcentage}%)</p>
                   </div>
-                  <button
-                    onClick={() => { setEquipeFiltre(String(eq.id)); setOnglet('checklists'); }}
-                    className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 shrink-0"
-                  >
-                    <Clipboard size={13} /> Checklist
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => { setEquipeFiltre(String(eq.id)); setOnglet('checklists'); }}
+                      className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1"
+                    >
+                      <Clipboard size={13} /> Checklist
+                    </button>
+                    {estChef && !estCloture && (
+                      <button
+                        onClick={() => supprimerEquipe(eq)}
+                        className="p-1.5 text-red-500 bg-red-50 rounded-lg"
+                        aria-label="Supprimer l'équipe"
+                        title="Supprimer l'équipe"
+                      >
+                        <Trash size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-[11px]">

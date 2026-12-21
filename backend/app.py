@@ -1384,6 +1384,10 @@ def delete_equipe(equipe_id):
         if not eq:
             raise Abort("Équipe introuvable", 404)
         require_chantier_chef(cur, eq["chantier_id"])
+        # Ne détruit pas le travail : les étapes de l'équipe repassent en
+        # « Général » (equipe_id NULL) et les membres deviennent sans équipe
+        # (ON DELETE SET NULL). La suppression en cascade des tâches est évitée.
+        cur.execute("UPDATE taches_chantier SET equipe_id = NULL WHERE equipe_id = %s", (equipe_id,))
         cur.execute("DELETE FROM equipes_chantier WHERE id = %s", (equipe_id,))
         return ok()
 
