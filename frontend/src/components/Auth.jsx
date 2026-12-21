@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { VERSION } from '../version';
 import { appel, METIERS } from '../util';
 import { MapPin, Users } from '../icons';
 import PhoneInput from './PhoneInput';
@@ -81,6 +82,7 @@ export default function Auth({ onSuccess, inviteToken, onCancelPublic }) {
           <img src="/logo-artipro.jpg" alt="ArtiPro" className="w-20 h-20 rounded-2xl object-cover mx-auto shadow-lg" />
           <h1 className="mt-3 text-3xl font-black text-white tracking-wide">ARTI<span className="text-amber-400">PRO</span></h1>
           <p className="text-blue-200 text-xs mt-1 font-medium uppercase tracking-widest">Mode Terrain & Chantiers</p>
+          <p className="text-[10px] text-blue-300/70 mt-2">Version {VERSION}</p>
         </div>
 
         {inviteInfo && (

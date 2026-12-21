@@ -9,6 +9,7 @@ import DevisInverse from './components/DevisInverse';
 import DevisArtisan from './components/DevisArtisan';
 import Factures from './components/Factures';
 import Profil from './components/Profil';
+import { VERSION } from './version';
 import Explorer from './components/Explorer';
 import PublicView from './components/PublicView';
 import AdminPanel from './components/AdminPanel';
@@ -216,6 +217,7 @@ export default function ArtisanApp({ user, onLogout, initialTab = 'accueil', ini
               <Ligne icone={FileText} titre="Mes devis" sous={`${v.Projet} ou travail individuel`} onClick={ouvrir(() => { setDocContext({ chantierId: null, docId: null }); setVue('devis'); })} />
               <Ligne icone={Receipt} titre="Mes factures proforma" sous={`${v.Projet}, travail individuel, paiements`} onClick={ouvrir(() => { setDocContext({ chantierId: null, docId: null }); setVue('factures'); })} />
               <Ligne icone={Logout} titre="Se déconnecter" rouge onClick={onLogout} />
+              <p className="text-center text-[11px] text-gray-400 pt-3">Version {VERSION}</p>
             </div>
           </div>
         </div>
